@@ -126,7 +126,7 @@ export function createFakeForge({ schemas, indexLag = 0, failNextWrites = 0 } = 
             const start = q._cursor ? Number(Buffer.from(q._cursor, "base64").toString()) : 0;
             const page = rows.slice(start, start + q._limit);
             const next = start + q._limit < rows.length ? Buffer.from(String(start + q._limit)).toString("base64") : undefined;
-            return { results: page.map((v) => ({ key: v.k, value: structuredClone(v) })), nextCursor: next };
+            return { results: page.map((v) => ({ key: v.rkey, value: structuredClone(v) })), nextCursor: next };
           },
         };
         return api;

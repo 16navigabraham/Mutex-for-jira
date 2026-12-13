@@ -24,7 +24,7 @@ test("forge adapter: the conditional write uses a typed integer attribute (condi
   await s.put("k:t", { n: 1 }, { ifVersion: 0 });
   const raw = api._raw(ENTITY_NAME, "k:t");
   assert.equal(raw.ns, "k");
-  assert.equal(raw.k, "k:t");
+  assert.equal(raw.rkey, "k:t");
   assert.equal(Number.isInteger(raw.version), true);
   assert.equal(ENTITY_SCHEMA.attributes.version, "integer");
 });

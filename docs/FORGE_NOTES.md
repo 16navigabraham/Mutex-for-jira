@@ -91,3 +91,26 @@ Sources: `/platform/forge/distribute-your-apps/`, `/platform/forge/manifest-refe
 5. **5-minute sweep floor**; takeover relies on expiry-at-claim-time, not on the sweep.
 6. **MCP rate limits unknown**: inbox-at-boundaries stays the rule.
 7. Eventually consistent `list`: only the correctness-critical paths use `get` + conditional write.
+
+## Marketplace bonus vs installation link
+
+Sources: `/platform/forge/distribute-your-apps/` (read 13 Dec 2026), `/platform/marketplace/listing-forge-apps/` (read 13 Dec 2026).
+What the docs say, and nothing more:
+
+- VERIFIED: "Apps that already have a license in the app manifest or have been submitted for listing on Marketplace can't be shared via installation link; in order to share and test these apps, you'll need to copy the app's code, create a new, unlicensed version of the app, and share this version via installation link." (distribute-your-apps)
+- VERIFIED: licensing is switched on only by `app.licensing.enabled: true` in the manifest. After deploying it "you won't be able to install the app from the production environment until your Marketplace listing is approved." (listing-forge-apps)
+- VERIFIED: the installation link is created by setting the app's distribution to **Sharing** in the developer console; the installing user must be a site admin.
+- NOT READ: whether a Codegeist submission requires a Marketplace listing, or what the "Marketplace" stretch prize requires. The Devpost page is blocked from this environment.
+- **Decision (until the user decides otherwise):** NO Marketplace listing and NO `app.licensing` in the manifest, so the installation link keeps working for judges. If a listing is wanted later, the docs say to keep a separate, unlicensed copy of the app for link sharing.
+
+## Verified from the SDK source (`@forge/kvs` 2.1.4, installed from npm)
+
+Read directly from `node_modules/@forge/kvs/out` on 13 Dec 2026. Stronger than the docs pages because it is the code that runs.
+
+- VERIFIED: `transact().set(key, value, { entityName, conditions }, options?)` : conditions go in the **third** argument, TTL in the fourth. `conditions` is a `Filter`; `FilterConditions.equalTo(n)` exists. Wire format: `{ and: [ { property, condition: 'EQUAL_TO', values: [n] } ] }`.
+- VERIFIED: `entity().get(key)` returns the stored object or `undefined` (`KEY_NOT_FOUND` is mapped to `undefined`).
+- VERIFIED: `entity().set(key, value, { keyPolicy: 'FAIL_IF_EXISTS' })`.
+- VERIFIED: `entity().query().index(name, { partition: [...] }).where(WhereConditions.beginsWith(x)).limit(n).cursor(c).getMany()` returns `{ results: [{ key, value }], nextCursor }`.
+- VERIFIED: errors are `ForgeKvsAPIError` with `code` (string) and `responseDetails.status`. The code for a failed transaction condition is **not** defined anywhere in the SDK. The adapter does not depend on it.
+- VERIFIED: the SDK talks to the platform through `global.__forge_fetch__` with paths `/api/v1/entity/get|set|delete|query` and `/api/v1/transaction`. `test/support/wire-forge.js` plays the server on that hook, so tests run the real SDK.
+- STILL ASSUMED (needs a real deploy): the server's behaviour (that a transaction condition really is evaluated atomically against the stored `version`, and that a condition on a missing key does not hold). The docs say transactions are atomic and conditional; that is what the design relies on.

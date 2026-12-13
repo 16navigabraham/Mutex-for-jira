@@ -1,9 +1,9 @@
 // Forge adapter for the store interface (see store.js), on the Custom Entity Store.
 //
 // Why a custom entity: it is the only Forge store with a conditional write. Plain KVS transactions have no
-// conditions (docs/FORGE_NOTES.md section c). A record is { ns, k, version, data }:
+// conditions (docs/FORGE_NOTES.md section c). A record is { ns, rkey, version, data }:
 //   ns      first segment of the key ("claim", "msg", ...), the index partition
-//   k       the full key, the index range (so list(prefix) is a range query)
+//   rkey    the full key, the index range (so list(prefix) is a range query)
 //   version integer, typed, so transactions can test it (attributes of type `any` cannot be used in conditions)
 //   data    the value, type `any`
 //
@@ -19,8 +19,8 @@ export const ENTITY_NAME = "mutexrec";
 export const INDEX_NAME = "by-ns";
 export const ENTITY_SCHEMA = {
   name: ENTITY_NAME,
-  attributes: { ns: "string", k: "string", version: "integer", data: "any" },
-  indexes: [{ name: INDEX_NAME, partition: ["ns"], range: ["k"] }],
+  attributes: { ns: "string", rkey: "string", version: "integer", data: "any" },
+  indexes: [{ name: INDEX_NAME, partition: ["ns"], range: ["rkey"] }],
 };
 
 const MAX_UNCONDITIONAL_TRIES = 8;
@@ -36,7 +36,7 @@ export function createForgeStore({ api, entityName = ENTITY_NAME } = {}) {
     const rec = await entity().get(key);
     return rec ?? null;
   }
-  const record = (key, value, version) => ({ ns: nsOf(key), k: key, version, data: value });
+  const record = (key, value, version) => ({ ns: nsOf(key), rkey: key, version, data: value });
 
   async function create(key, value) {
     try {
@@ -100,7 +100,7 @@ export function createForgeStore({ api, entityName = ENTITY_NAME } = {}) {
           .limit(PAGE);
         if (cursor) q = q.cursor(cursor);
         const page = await q.getMany();
-        for (const r of page.results) out.push({ key: r.value.k, value: r.value.data, version: r.value.version });
+        for (const r of page.results) out.push({ key: r.value.rkey, value: r.value.data, version: r.value.version });
         cursor = page.nextCursor;
       } while (cursor);
       return out.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
