@@ -1,0 +1,10 @@
+{
+  "name": "mutex-for-jira",
+  "version": "0.1.0",
+  "description": "Mutex: coordination for AI coding agents on Jira. Exclusive claims with leases, acknowledged handoffs and shared notes.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test"
+  }
+}
