@@ -13,6 +13,16 @@ const HINT_POLL = "Do not poll. Call inbox at task boundaries: before starting, 
 
 export const allowKey = (project) => `cfg:allow:${project}`;
 
+/**
+ * Forge asks each person to approve an app once before it may call Jira on their behalf (the "Allow access"
+ * prompt in the Mutex panel). Until then the first Jira call throws "Authentication Required". That is a setup
+ * step for a human, not an error in the agent's request, so it gets its own reason and a plain fix.
+ */
+export function isAuthorizationRequired(err) {
+  const text = `${err?.name ?? ""} ${err?.message ?? err ?? ""}`;
+  return /authenticat(?:ion|e)\s+required|authori[sz]ation\s+required|requires?\s+(?:user\s+)?(?:consent|authori[sz]ation)|not\s+(?:been\s+)?authori[sz]ed/i.test(text) || err?.status === 401;
+}
+
 export function createTools({ mutex, store, jira, now = () => Date.now() }) {
   const bad = (reason, extra = {}) => ({ ok: false, reason, ...extra });
   const projectOf = (issue) => issue.split("-")[0];
@@ -127,6 +137,13 @@ export function createTools({ mutex, store, jira, now = () => Date.now() }) {
       try {
         return await fn(payload);
       } catch (err) {
+        if (isAuthorizationRequired(err)) {
+          return bad("authorization_required", {
+            tool: name,
+            message: "Jira has not yet been told that this person allows Mutex to act for them.",
+            fix: "Ask the person to open any Jira issue, open the Mutex panel, and click Allow access (once). Then call this tool again. This is not a fault in your request.",
+          });
+        }
         return bad("internal_error", { tool: name, message: String(err?.message ?? err).slice(0, 300) });
       }
     };

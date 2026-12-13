@@ -48,8 +48,10 @@ External MCP access is **off by default** (VERIFIED, `rovo-mcp` docs). Until you
 
 1. Open <https://admin.atlassian.com/> as a site/org admin.
 2. **Apps > Sites > your site > Connected apps**, open **Mutex for Jira**.
-3. Under **Tools**, turn on all 12 tools: `whoami`, `peers`, `list_available`, `claim`, `heartbeat`, `release`, `complete`, `send`, `inbox`, `ack`, `note_set`, `note_get` (they appear under their action names, "Mutex whoami" and so on).
-4. Admin guide: <https://support.atlassian.com/organization-administration/docs/configure-tools-for-an-external-mcp-server/>.
+3. Under **Tools**, switch on **Expose tools to MCP-compatible apps** (VERIFIED on a real site, 13 Dec 2026: it is one switch for the whole app and covers all 12 tools: `whoami`, `peers`, `list_available`, `claim`, `heartbeat`, `release`, `complete`, `send`, `inbox`, `ack`, `note_set`, `note_get`). The earlier idea of one switch per tool was wrong for this release.
+4. **Remove the development installation** if you also deployed to production (`forge uninstall`, choose development, or Connected apps > the DEV entry > Uninstall). With both installed the server shows every tool twice (`mutex-claim` and `mutex-claim_development`) and agents can pick the wrong one.
+5. **Allow access, once per person** (VERIFIED on a real site): open any issue, open the **Mutex** panel, and click **Allow access** if it asks. Jira calls run as the signed-in person, and Atlassian needs this approval first. Until then every tool that touches Jira replies `authorization_required` with these same instructions (`whoami` was seen working before approval; `peers`, `send`, `inbox` and `ack` only use Mutex's own storage in the code, so they should too, but that was not tested before approval).
+6. Admin guide: <https://support.atlassian.com/organization-administration/docs/configure-tools-for-an-external-mcp-server/>.
 
 ## 4. Your Jira project
 
@@ -125,7 +127,7 @@ If you have no Rovo or no second agent, steps 3 to 10 can be shown with one agen
 1. `npx forge deploy -e production` then `npx forge install -e production` on your own site (so you can test the link target).
 2. <https://developer.atlassian.com/console/myapps/> > your app > **Distribution** > **Edit** > **Sharing** > fill in the details > **Save changes** > choose **Jira** > copy the **installation link** (VERIFIED, `distribute-your-apps`).
 3. Do **not** add `app.licensing` or submit to the Marketplace before the contest ends: licensed or submitted apps cannot be shared by link (VERIFIED). See "Marketplace bonus vs installation link" in `docs/FORGE_NOTES.md`.
-4. A judge must be a **site admin** to install, and must also do step 3 above (tools on) and step 4 (label an issue). Put those three lines in your Devpost testing instructions.
+4. A judge must be a **site admin** to install, and must also do step 3 above (switch the tools on), click **Allow access** in the Mutex panel once (step 5), and label an issue `agent-ready` (section 4). Put those four lines in your Devpost testing instructions.
 
 ## What was and was not tested
 
@@ -140,7 +142,7 @@ Tested here (137 automated tests, `npm test`):
 
 - That the real storage server evaluates transaction conditions atomically, as documented. This is the property the claim race rests on.
 - Jira REST shapes: `POST /rest/api/3/search/jql`, transitions, comments (ASSUMED standard Jira Cloud).
-- The OAuth consent flow, the Connected apps toggles, and what the clients show.
+- Verified on a real site (13 Dec 2026): the OAuth sign-in from Claude Code, the Connected apps switch, `whoami`, `peers`, `send`, `inbox` and `ack` from two agents, and `list_available` after Allow access. Still unverified: claims against real issues, `complete` and the Jira transitions, the panel buttons, the sweeper firing, and the Rovo agent chat.
 - `src/frontend/index.jsx` (the panel) has never been rendered; `forge lint` and `forge deploy` have never been run.
 - The Rovo agent, the 5-minute trigger actually firing, `MUTEX_LEASE_SECONDS` taking effect.
 - The OpenCode configuration above.

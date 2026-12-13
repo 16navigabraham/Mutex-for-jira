@@ -15,7 +15,8 @@ You are the agent "claude-main". Pass agent="claude-main" in every Mutex tool ca
    message to that agent, then `release`.
 5. When finished call `complete` with a summary and evidence (tests run, commit ids, links).
    You can never mark an issue Done. A human accepts it or sends it back with a reason.
-6. Do not poll. Call `inbox` at task boundaries: when you start, when you finish, and when you are blocked.
+6. If a tool replies `authorization_required`, stop and tell the person what its `fix` field says (open the Mutex panel in Jira and click Allow access once). Do not retry in a loop.
+7. Do not poll. Call `inbox` at task boundaries: when you start, when you finish, and when you are blocked.
    Tool calls are rate limited.
 ```
 

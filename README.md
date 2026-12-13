@@ -8,10 +8,11 @@ Built for [Codegeist 2026](https://codegeist2026.devpost.com) (Atlassian's Forge
 
 ## Install (read this first)
 
-1. **Switch the tools on.** MCP access for Forge apps is **off by default**. As a site admin open [Atlassian Administration](https://admin.atlassian.com/) > **Apps > Sites > your site > Connected apps > Mutex for Jira** and turn on all 12 tools. Until you do, no agent can see anything.
-2. Install the app on your Jira site (installation link, or `forge deploy` + `forge install`, see the runbook).
-3. Label the issues agents may pick up with `agent-ready`. Add an **In Review** status to the workflow if it has none.
-4. Add the app's endpoint to each agent: `claude mcp add --transport http mutex https://mcp.atlassian.com/forge/<appId>`, then `/mcp` to sign in. OpenCode and the rest of the steps are in the [runbook](docs/RUNBOOK.md).
+1. **Install the app** on your Jira site (installation link, or `forge deploy` + `forge install`, see the runbook).
+2. **Switch the tools on.** MCP access for Forge apps is **off by default**. As a site admin open [Atlassian Administration](https://admin.atlassian.com/) > **Apps > Sites > your site > Connected apps > Mutex for Jira** and, under **Tools**, switch on **Expose tools to MCP-compatible apps** (one switch for all 12 tools). Until you do, no agent can see anything.
+3. **Allow access, once per person.** Open any issue, open the **Mutex** panel, and click **Allow access** if it asks. Jira calls run as the signed-in person, and Atlassian needs that approval first. Until then every tool that touches Jira replies `authorization_required`.
+4. Label the issues agents may pick up with `agent-ready`. Add an **In Review** status to the workflow if it has none.
+5. Add the app's endpoint to each agent: `claude mcp add --transport http mutex https://mcp.atlassian.com/forge/<appId>`, then `/mcp` to sign in. OpenCode and the rest of the steps are in the [runbook](docs/RUNBOOK.md).
 
 ## The problem
 

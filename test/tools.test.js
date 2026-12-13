@@ -190,3 +190,17 @@ test("a thrown error becomes a readable result, not a crash", async () => {
   assert.equal(r.reason, "internal_error");
   assert.match(r.message, /network down/);
 });
+
+test("Forge's first-time 'Authentication Required' becomes a clear instruction for the human", async () => {
+  for (const make of [() => new Error("Authentication Required"), () => Object.assign(new Error("denied"), { status: 401 })]) {
+    const rt = buildRuntime({ kvsApi, route, requestJira: async () => { throw make(); } });
+    const r = await rt.tools.list_available({ agent: A, project: "SHOP" });
+    assert.equal(r.ok, false);
+    assert.equal(r.reason, "authorization_required");
+    assert.match(r.fix, /Mutex panel/);
+    assert.match(r.fix, /Allow access/);
+  }
+  // an ordinary failure is still reported as itself
+  const rt = buildRuntime({ kvsApi, route, requestJira: async () => { throw new Error("network down"); } });
+  assert.equal((await rt.tools.list_available({ agent: A, project: "SHOP" })).reason, "internal_error");
+});
