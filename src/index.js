@@ -5,6 +5,8 @@ import { kvs, Filter, FilterConditions, WhereConditions } from "@forge/kvs";
 import { asUser, route } from "@forge/api";
 import { buildRuntime } from "./runtime.js";
 import { createPanelDefinitions } from "./panel-resolver.js";
+import { sweep } from "./sweeper.js";
+import { buildReport } from "./report.js";
 
 const kvsApi = { kvs, Filter, FilterConditions, WhereConditions };
 
@@ -44,3 +46,20 @@ export const panel = createPanelDefinitions({
     return ctx?.accountId ?? "unknown-user";
   },
 });
+
+// Scheduled trigger (every five minutes). No user context, so it never calls Jira: storage only.
+export const sweeper = async () => {
+  const { mutex } = buildRuntime({ kvsApi, route, requestJira: () => { throw new Error("the sweeper does not call Jira"); } });
+  const out = await sweep({ mutex });
+  console.log(`sweep: ${out.expired.length} lapsed lease(s) marked stale`);
+};
+
+// Rovo agent action: who holds what, and what is stuck. Read-only: the agent cannot accept, release or change
+// anything. Humans decide in the issue panel.
+export const status = async (payload = {}) => {
+  const { mutex } = runtime();
+  const project = String(payload.project ?? "").trim().toUpperCase();
+  let claims = await mutex.overview();
+  if (project) claims = claims.filter((c) => c.issue.startsWith(`${project}-`));
+  return { project: project || "all projects", ...buildReport(claims, { now: Date.now() }) };
+};

@@ -22,6 +22,15 @@ modules:
         - mutex-note-set
         - mutex-note-get
   action:
+    - key: mutex-status
+      name: Mutex status
+      function: fn-status
+      actionVerb: GET
+      description: >
+        Report which issues AI agents currently hold, who holds them and how long their leases have left, and which
+        issues are stuck (lease lapsed, waiting for human review, on hold, or sent back). Optionally limit to one project.
+      inputs:
+        project: { title: Project key, type: string, required: false, description: "Optional Jira project key such as SHOP. Leave empty for all projects." }
     - key: mutex-whoami
       name: Mutex whoami
       function: fn-whoami
@@ -144,6 +153,24 @@ modules:
         agent: { title: Agent name, type: string, required: true, description: "Your own agent name." }
         issue: { title: Issue key, type: string, required: true, description: "The Jira issue key." }
         key: { title: Note key, type: string, required: true, description: "The note name, for example handoff." }
+  rovo:agent:
+    - key: mutex-assistant
+      name: Mutex assistant
+      description: Answers who holds which issue, which AI agent is working on what, and what is stuck. Read-only.
+      prompt: |
+        You are the Mutex assistant for Jira. Mutex coordinates AI coding agents: one agent holds an issue at a time
+        through an expiring lease, agents submit finished work, and a human accepts it or sends it back.
+        When asked who holds what, what is stuck, or about an issue or project, call the Mutex status action and
+        answer from its result only. Name each issue key and agent, say how long leases have left, and say what a
+        human could do about each stuck item (open the issue, use the Mutex panel to Accept, Send back, Hold or
+        Force release). Never claim to have changed anything: you can only read. You cannot accept, release or
+        reassign work, and you must say so if asked. If nothing is stuck, say so plainly.
+      conversationStarters:
+        - Who holds what right now?
+        - What is stuck?
+        - What is waiting for my review?
+      actions:
+        - mutex-status
   jira:issuePanel:
     - key: mutex-panel
       title: Mutex
@@ -152,7 +179,13 @@ modules:
       resolver:
         function: fn-panel
       render: native
+  scheduledTrigger:
+    - key: mutex-sweeper
+      function: fn-sweeper
+      interval: fiveMinute
   function:
+    - { key: fn-sweeper, handler: index.sweeper }
+    - { key: fn-status, handler: index.status }
     - { key: fn-panel, handler: index.panel }
     - { key: fn-whoami, handler: index.whoami }
     - { key: fn-peers, handler: index.peers }
