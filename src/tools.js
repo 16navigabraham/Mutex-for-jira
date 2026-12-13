@@ -109,7 +109,10 @@ export function createTools({ mutex, store, jira, now = () => Date.now() }) {
       const comment = await jira.comment(issue, lines.join("\n"));
       // Never Done. A human accepts in the Mutex panel.
       const moved = await jira.transitionTo(issue, jira.statuses.inReview);
-      return { ...r, jira: { comment, transition: moved }, next: "A human will accept this or send it back with a reason. Call inbox at your next task boundary." };
+      const fix = moved.ok === false && moved.reason === "no_transition"
+        ? { fix: `This project's workflow has no status called "${jira.statuses.inReview}". The work is still submitted for review in Mutex. A person can add that status, or set the Forge variable MUTEX_STATUS_IN_REVIEW to one of: ${(moved.available ?? []).join(", ") || "(none reachable)"}.` }
+        : {};
+      return { ...r, jira: { comment, transition: moved, ...fix }, next: "A human will accept this or send it back with a reason. Call inbox at your next task boundary." };
     }),
 
     async send(p) {

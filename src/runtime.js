@@ -17,6 +17,21 @@ export function leaseFromEnv(env = {}) {
   return Number.isFinite(n) && n >= 30 && n <= 4 * 3600 ? Math.round(n * 1000) : LEASE_MS;
 }
 
+// Workflows differ: a project may have no status called "In Review". Set a Forge variable to the name it does have, e.g.
+//   forge variables set -e production MUTEX_STATUS_IN_REVIEW "Testing"   (then forge deploy)
+// MUTEX_STATUS_IN_PROGRESS and MUTEX_STATUS_DONE work the same way. Empty or very long values are ignored.
+export function statusesFromEnv(env = {}) {
+  const pick = (name) => { const v = String(env[name] ?? "").trim(); return v && v.length <= 60 ? v : null; };
+  const out = {};
+  const inProgress = pick("MUTEX_STATUS_IN_PROGRESS");
+  const inReview = pick("MUTEX_STATUS_IN_REVIEW");
+  const done = pick("MUTEX_STATUS_DONE");
+  if (inProgress) out.inProgress = inProgress;
+  if (inReview) out.inReview = inReview;
+  if (done) out.done = done;
+  return out;
+}
+
 export function buildRuntime({ kvsApi, requestJira, route, now = () => Date.now(), jiraConfig = {}, leaseMs = LEASE_MS }) {
   const store = createForgeStore({ api: kvsApi });
   const mutex = createMutex({ store, now, leaseMs });

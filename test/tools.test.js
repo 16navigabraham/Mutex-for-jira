@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import * as sdk from "@forge/kvs";
-import { buildRuntime, LEASE_MS } from "../src/runtime.js";
+import { buildRuntime, LEASE_MS, statusesFromEnv } from "../src/runtime.js";
 import { ENTITY_SCHEMA } from "../src/forge-store.js";
 import { allowKey } from "../src/tools.js";
 import { installWireFake } from "./support/wire-forge.js";
@@ -121,6 +121,8 @@ test("if Jira has no route to In Review the submission still stands and the prob
   assert.equal(r.jira.transition.ok, false);
   assert.equal(r.jira.transition.reason, "no_transition");
   assert.deepEqual(r.jira.transition.available, ["Done"]);
+  assert.match(r.jira.fix, /MUTEX_STATUS_IN_REVIEW/);
+  assert.match(r.jira.fix, /Done/);
   assert.equal(jira.db.get("SHOP-9").status, "In Progress", "it must not jump to Done just because that is the only way out");
 });
 
@@ -203,4 +205,26 @@ test("Forge's first-time 'Authentication Required' becomes a clear instruction f
   // an ordinary failure is still reported as itself
   const rt = buildRuntime({ kvsApi, route, requestJira: async () => { throw new Error("network down"); } });
   assert.equal((await rt.tools.list_available({ agent: A, project: "SHOP" })).reason, "internal_error");
+});
+
+test("the review status can be renamed with a Forge variable", async () => {
+  installWireFake({ schemas: [ENTITY_SCHEMA] });
+  const jira = createFakeJira({
+    issues: [{ key: "SHOP-8", summary: "Custom workflow", labels: ["agent-ready"], status: "To Do" }],
+    workflow: { "To Do": ["In Progress"], "In Progress": ["Testing"], Testing: ["Done"], Done: [] },
+  });
+  const statuses = statusesFromEnv({ MUTEX_STATUS_IN_REVIEW: "  Testing  " });
+  assert.deepEqual(statuses, { inReview: "Testing" });
+  const rt = buildRuntime({ kvsApi, route, requestJira: jira.request, jiraConfig: { statuses } });
+  await rt.tools.claim({ agent: A, issue: "SHOP-8" });
+  const r = await rt.tools.complete({ agent: A, issue: "SHOP-8", summary: "done" });
+  assert.equal(r.jira.transition.ok, true);
+  assert.equal(jira.db.get("SHOP-8").status, "Testing");
+});
+
+test("status variables ignore empty and absurd values", () => {
+  assert.deepEqual(statusesFromEnv({}), {});
+  assert.deepEqual(statusesFromEnv({ MUTEX_STATUS_DONE: "   " }), {});
+  assert.deepEqual(statusesFromEnv({ MUTEX_STATUS_DONE: "x".repeat(61) }), {});
+  assert.deepEqual(statusesFromEnv({ MUTEX_STATUS_IN_PROGRESS: "Doing", MUTEX_STATUS_DONE: "Finished" }), { inProgress: "Doing", done: "Finished" });
 });

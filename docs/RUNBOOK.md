@@ -57,6 +57,7 @@ External MCP access is **off by default** (VERIFIED, `rovo-mcp` docs). Until you
 
 1. Create (or use) a software project, e.g. key `SHOP`.
 2. The workflow needs statuses named **In Progress**, **In Review** and **Done**. Many default boards have no *In Review*: add it (Project settings > Board/Workflow) and allow In Progress to In Review to Done. If it is missing, `complete` still works and reports `no_transition` with the statuses it did find. It never falls back to Done.
+   Seen on the real Tally Dev site (13 Dec 2026): its workflow has *To Do, In Progress, Done, Architecture Review, Testing, Accepted* and no *In Review*, so `complete` submitted the work in Mutex, commented on the issue, left the status alone, and said so. Easiest fix without touching the workflow: name the status you want used for review in a Forge variable, e.g. `forge variables set -e production MUTEX_STATUS_IN_REVIEW "Testing"` and then `forge deploy -e production` (`forge variables set --help` shows the exact flags; the deploy step is ASSUMED to be needed). `MUTEX_STATUS_IN_PROGRESS` and `MUTEX_STATUS_DONE` work the same way.
 3. Create three issues and give each the label **`agent-ready`**. That label, plus "not Done", is the whole convention for what agents may pick up.
 4. Open one issue: the **Mutex** panel (issue panel) appears. If it is hidden, use the issue's panel menu (`...`) to show it. Optionally set the **Agents allowed in SHOP** list there, e.g. `claude-main, opencode`. Empty means any name works, and every reply says so.
 
