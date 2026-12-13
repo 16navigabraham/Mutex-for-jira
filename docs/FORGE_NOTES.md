@@ -114,3 +114,17 @@ Read directly from `node_modules/@forge/kvs/out` on 13 Dec 2026. Stronger than t
 - VERIFIED: errors are `ForgeKvsAPIError` with `code` (string) and `responseDetails.status`. The code for a failed transaction condition is **not** defined anywhere in the SDK. The adapter does not depend on it.
 - VERIFIED: the SDK talks to the platform through `global.__forge_fetch__` with paths `/api/v1/entity/get|set|delete|query` and `/api/v1/transaction`. `test/support/wire-forge.js` plays the server on that hook, so tests run the real SDK.
 - STILL ASSUMED (needs a real deploy): the server's behaviour (that a transaction condition really is evaluated atomically against the stored `version`, and that a condition on a missing key does not hold). The docs say transactions are atomic and conditional; that is what the design relies on.
+
+## Verified from the SDK source: panel resolver (`@forge/resolver` 2.0.2, `@forge/react` 12.6.1)
+
+- VERIFIED: `new Resolver().define(key, ({ payload, context }) => ...)` and `resolver.getDefinitions()` is the handler Forge calls as `(({ call: { functionKey, payload }, context }, backendRuntimePayload))`. `context.accountId` is filled from `backendRuntimePayload.principal.accountId`, i.e. the **signed-in human** viewing the panel.
+- VERIFIED: `@forge/resolver` is CommonJS; plain Node ESM sees the exports object, so `src/panel-resolver.js` accepts `ResolverModule.default ?? ResolverModule`.
+- VERIFIED: UI Kit components used exist in `@forge/react`: `Box Button Heading Inline Lozenge SectionMessage Spinner Stack Strong Text Textfield`, plus `useProductContext` and the default `ForgeReconciler`.
+- ASSUMED: `useProductContext().extension.issue.key` is the issue key (matches the documented extension context for `jira:issuePanel`); `invoke` from `@forge/bridge` reaches the resolver. `@forge/bridge` cannot even be imported outside Jira, so `src/frontend/index.jsx` is the one file never executed here.
+- ASSUMED: `GET /rest/api/3/myself` needs scope `read:jira-user` (added to the manifest).
+- Anyone who can open the panel can press Accept. Jira's own permission to transition the issue (we call as the viewer) is the only gate. The panel says so; stricter control (e.g. only project admins) is not built.
+
+## Verified: the manifest passes Atlassian's own validator (offline)
+
+- VERIFIED: `@forge/manifest` 13.10.0 (the package behind `forge lint`) validates `manifest.yml` offline: `test/forge-validate.test.js` runs it on a temp copy with a throwaway `app.id`, and a negative control proves it rejects a bad `actionVerb`. `forge lint` itself needs a login (checked: "Not logged in"), so run it on your laptop too.
+- NOT CONFIRMED: `app.rovo` metadata. That version's schema has no `app.rovo` key, so adding it blind would fail validation. Left as a marked TODO in `manifest.yml`. Re-check after `npm update @forge/manifest`, before 5 Jan 2027 (after the contest deadline).

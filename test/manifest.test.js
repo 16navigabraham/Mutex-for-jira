@@ -43,7 +43,7 @@ test("manifest: every function handler is exported by src/index.js", () => {
 });
 
 test("manifest: scopes, storage entity and licensing match what the code needs", () => {
-  assert.deepEqual(m.permissions.scopes.sort(), ["read:jira-work", "storage:app", "write:jira-work"]);
+  assert.deepEqual(m.permissions.scopes.sort(), ["read:jira-user", "read:jira-work", "storage:app", "write:jira-work"]);
   assert.equal(m.app.licensing, undefined, "no licensing: licensed apps cannot be shared by installation link");
   const e = m.app.storage.entities[0];
   assert.equal(e.name, ENTITY_SCHEMA.name);

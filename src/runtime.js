@@ -6,6 +6,7 @@ import { createForgeStore } from "./forge-store.js";
 import { createMutex } from "./mutex.js";
 import { createJira } from "./jira.js";
 import { createTools } from "./tools.js";
+import { createHuman } from "./human.js";
 
 export const LEASE_MS = 15 * 60_000;
 
@@ -14,5 +15,6 @@ export function buildRuntime({ kvsApi, requestJira, route, now = () => Date.now(
   const mutex = createMutex({ store, now, leaseMs });
   const jira = createJira({ request: requestJira, route, config: jiraConfig });
   const tools = createTools({ mutex, store, jira, now });
-  return { store, mutex, jira, tools };
+  const human = createHuman({ mutex, store, jira, now });
+  return { store, mutex, jira, tools, human };
 }

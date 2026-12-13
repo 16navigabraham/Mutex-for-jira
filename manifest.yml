@@ -1,7 +1,9 @@
 # Mutex for Jira. Run `forge register` first (it writes app.id), then `forge deploy`. See docs/RUNBOOK.md.
 # No `app.licensing` on purpose: licensed apps cannot be shared by installation link (docs/FORGE_NOTES.md).
 # TODO(app.rovo): from 5 Jan 2027 apps with a rovo:mcp module must also define `app.rovo` metadata.
-#   The shape is not confirmed (manifest-reference/#rovo not read), so it is deliberately not guessed here.
+#   The installed @forge/manifest 13.10.0 schema has no `app.rovo` property and the docs page was not read,
+#   so the shape is deliberately not guessed here (an unknown key would also fail the validator). Re-check
+#   after `npm update @forge/manifest` and before 5 Jan 2027.
 modules:
   rovo:mcp:
     - key: mutex-mcp
@@ -142,7 +144,16 @@ modules:
         agent: { title: Agent name, type: string, required: true, description: "Your own agent name." }
         issue: { title: Issue key, type: string, required: true, description: "The Jira issue key." }
         key: { title: Note key, type: string, required: true, description: "The note name, for example handoff." }
+  jira:issuePanel:
+    - key: mutex-panel
+      title: Mutex
+      icon: https://developer.atlassian.com/platform/forge/images/icons/issue-panel-icon.svg
+      resource: panel-ui
+      resolver:
+        function: fn-panel
+      render: native
   function:
+    - { key: fn-panel, handler: index.panel }
     - { key: fn-whoami, handler: index.whoami }
     - { key: fn-peers, handler: index.peers }
     - { key: fn-list-available, handler: index.listAvailable }
@@ -155,9 +166,13 @@ modules:
     - { key: fn-ack, handler: index.ack }
     - { key: fn-note-set, handler: index.noteSet }
     - { key: fn-note-get, handler: index.noteGet }
+resources:
+  - key: panel-ui
+    path: src/frontend/index.jsx
 permissions:
   scopes:
     - storage:app
+    - read:jira-user
     - read:jira-work
     - write:jira-work
 app:

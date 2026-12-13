@@ -4,6 +4,7 @@
 import { kvs, Filter, FilterConditions, WhereConditions } from "@forge/kvs";
 import { asUser, route } from "@forge/api";
 import { buildRuntime } from "./runtime.js";
+import { createPanelDefinitions } from "./panel-resolver.js";
 
 const kvsApi = { kvs, Filter, FilterConditions, WhereConditions };
 
@@ -30,3 +31,16 @@ export const inbox = tool("inbox");
 export const ack = tool("ack");
 export const noteSet = tool("note_set");
 export const noteGet = tool("note_get");
+
+// Issue panel: the viewer's own Jira permissions apply to the transitions (asUser).
+export const panel = createPanelDefinitions({
+  getHuman: () => runtime().human,
+  whoIs: async (ctx) => {
+    // Display name for the audit log; falls back to the account id if Jira will not tell us.
+    try {
+      const res = await asUser().requestJira(route`/rest/api/3/myself`, { headers: { Accept: "application/json" } });
+      if (res.ok) return (await res.json()).displayName ?? ctx?.accountId ?? "unknown-user";
+    } catch { /* fall through */ }
+    return ctx?.accountId ?? "unknown-user";
+  },
+});

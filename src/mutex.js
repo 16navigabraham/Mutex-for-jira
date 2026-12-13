@@ -3,7 +3,7 @@
 // and the Forge adapter only has to implement that one small interface.
 
 const ISSUE_RE = /^[A-Z][A-Z0-9_]+-\d+$/;
-const AGENT_RE = /^[a-z0-9][a-z0-9_-]{1,31}$/;
+export const AGENT_RE = /^[a-z0-9][a-z0-9_-]{1,31}$/;
 const NOTE_KEY_RE = /^[a-z0-9:_.-]{1,64}$/i;
 const KINDS = new Set(["message", "task", "context"]);
 const CLAIMABLE_AFTER = new Set(["released", "sent_back", "stale"]);
@@ -38,7 +38,8 @@ export function createMutex({
 
   async function event(type, data = {}) {
     const ts = now();
-    await store.put(`evt:${pad(ts)}:${newId()}`, { type, ts, ...data });
+    // keyed by issue first, so one issue's history is a cheap prefix scan and the log never needs a full read
+    await store.put(`evt:${data.issue ?? "-"}:${pad(ts)}:${newId()}`, { type, ts, ...data });
   }
 
   async function touch(agent, harness) {
@@ -323,7 +324,9 @@ export function createMutex({
 
   async function events({ issue = null, limit = 50 } = {}) {
     const key = issue ? normIssue(issue) : null;
-    const rows = (await store.list("evt:")).map((r) => r.value).filter((e) => !key || e.issue === key);
+    if (issue && !key) return [];
+    const rows = (await store.list(key ? `evt:${key}:` : "evt:")).map((r) => r.value);
+    rows.sort((a, b) => a.ts - b.ts);
     return rows.slice(-limit);
   }
 
