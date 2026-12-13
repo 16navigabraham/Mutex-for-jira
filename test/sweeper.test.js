@@ -88,3 +88,12 @@ test("the exported Forge handlers for the sweeper and the Rovo status action exi
   assert.match(out.summary, /Nothing is held right now/);
   await entry.sweeper();
 });
+
+test("the lease can be shortened for demos with MUTEX_LEASE_SECONDS, within sane limits", async () => {
+  const { leaseFromEnv, LEASE_MS: DEFAULT } = await import("../src/runtime.js");
+  assert.equal(leaseFromEnv({}), DEFAULT);
+  assert.equal(leaseFromEnv({ MUTEX_LEASE_SECONDS: "90" }), 90_000);
+  assert.equal(leaseFromEnv({ MUTEX_LEASE_SECONDS: "5" }), DEFAULT, "too short is ignored");
+  assert.equal(leaseFromEnv({ MUTEX_LEASE_SECONDS: "abc" }), DEFAULT);
+  assert.equal(leaseFromEnv({ MUTEX_LEASE_SECONDS: "999999" }), DEFAULT);
+});

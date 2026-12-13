@@ -3,7 +3,7 @@
 // by a real deploy (see docs/RUNBOOK.md). Handler names must match manifest.yml (checked by test/manifest.test.js).
 import { kvs, Filter, FilterConditions, WhereConditions } from "@forge/kvs";
 import { asUser, route } from "@forge/api";
-import { buildRuntime } from "./runtime.js";
+import { buildRuntime, leaseFromEnv } from "./runtime.js";
 import { createPanelDefinitions } from "./panel-resolver.js";
 import { sweep } from "./sweeper.js";
 import { buildReport } from "./report.js";
@@ -15,6 +15,7 @@ function runtime() {
   return buildRuntime({
     kvsApi,
     route,
+    leaseMs: leaseFromEnv(process.env),
     requestJira: (r, init) => asUser().requestJira(r, init),
   });
 }
@@ -49,7 +50,7 @@ export const panel = createPanelDefinitions({
 
 // Scheduled trigger (every five minutes). No user context, so it never calls Jira: storage only.
 export const sweeper = async () => {
-  const { mutex } = buildRuntime({ kvsApi, route, requestJira: () => { throw new Error("the sweeper does not call Jira"); } });
+  const { mutex } = buildRuntime({ kvsApi, route, leaseMs: leaseFromEnv(process.env), requestJira: () => { throw new Error("the sweeper does not call Jira"); } });
   const out = await sweep({ mutex });
   console.log(`sweep: ${out.expired.length} lapsed lease(s) marked stale`);
 };

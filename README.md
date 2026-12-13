@@ -4,7 +4,14 @@
 
 Built for [Codegeist 2026](https://codegeist2026.devpost.com) (Atlassian's Forge hackathon), category *Apps for Software Teams*.
 
-> **Status: work in progress.** The coordination core below is written and tested. The Forge app around it (MCP tools, Jira issue panel, Rovo agent) is being built and is **not installable yet**.
+> **Status: code complete, not yet deployed or installed by the author.** Everything is built and tested against fakes of the Forge platform and Jira (137 automated tests, including Atlassian's own manifest validator). It has **not** been run in a real Jira yet; see the table below and [docs/RUNBOOK.md](docs/RUNBOOK.md) for exactly what is and is not verified.
+
+## Install (read this first)
+
+1. **Switch the tools on.** MCP access for Forge apps is **off by default**. As a site admin open [Atlassian Administration](https://admin.atlassian.com/) > **Apps > Sites > your site > Connected apps > Mutex for Jira** and turn on all 12 tools. Until you do, no agent can see anything.
+2. Install the app on your Jira site (installation link, or `forge deploy` + `forge install`, see the runbook).
+3. Label the issues agents may pick up with `agent-ready`. Add an **In Review** status to the workflow if it has none.
+4. Add the app's endpoint to each agent: `claude mcp add --transport http mutex https://mcp.atlassian.com/forge/<appId>`, then `/mcp` to sign in. OpenCode and the rest of the steps are in the [runbook](docs/RUNBOOK.md).
 
 ## The problem
 
@@ -30,28 +37,36 @@ ready -> claimed (lease) -> submitted -> accepted
 - **Humans stay in charge.** A person can hold an issue, force-release a claim, or send work back.
 - **Everything is logged** in an append-only audit trail, and shared notes carry context between agents.
 
-Planned tools: `whoami`, `peers`, `list_available`, `claim`, `heartbeat`, `release`, `complete`, `send`, `inbox`, `ack`, `note_set`, `note_get`.
+Tools (12): `whoami`, `peers`, `list_available`, `claim`, `heartbeat`, `release`, `complete`, `send`, `inbox`, `ack`, `note_set`, `note_get`. Agents call `inbox` at task boundaries rather than polling, because MCP calls are rate limited.
+
+**Which issues can agents pick up?** Issues in the project that carry the label `agent-ready` and are not in the Done status category, minus anything another agent holds, has submitted for review or a human has accepted or put on hold.
+
+**Honest limits.** Agents sign in to the MCP server as *you*, and nothing in the platform docs tells Mutex which client is calling. So an agent's name is **self-declared** in every call; a per-project allow-list (set by humans in the issue panel) limits which names may act. That is a guard rail against mix-ups and strays, not authentication. Anyone who can open the panel can press Accept; Jira's own permission to transition the issue is the only gate.
 
 ## What exists today
 
-| Part | State |
-|---|---|
-| Core logic: claims, leases, messages, notes, audit log (`src/mutex.js`) | done, 24 tests |
-| Versioned storage interface + in-memory adapter (`src/store.js`) | done |
-| Forge storage adapter | planned |
-| `rovo:mcp` tools | planned |
-| Jira issue panel (who holds what, human controls) | planned |
-| Rovo agent ("what is blocked, who holds what?") | planned |
+| Part | Built and tested on fakes | Verified in a real Jira |
+|---|---|---|
+| Core: claims, leases, messages, notes, audit log (`src/mutex.js`) | yes, 24 tests, run on two stores | n/a (no Forge code) |
+| Forge storage adapter on the Custom Entity Store, compare-and-set via conditional transactions (`src/forge-store.js`) | yes: shared contract suite incl. race tests, run on the real `@forge/kvs` SDK over a fake server | **no** |
+| 12 `rovo:mcp` tools (`manifest.yml`, `src/tools.js`) | yes | **no** |
+| Jira issue panel, UI Kit (`src/frontend/index.jsx`, `src/human.js`) | logic, resolver and view model tested; the screen itself was never rendered | **no** |
+| Scheduled sweeper, every 5 minutes (`src/sweeper.js`) | yes | **no** |
+| Rovo agent "Mutex assistant" (read-only, `mutex-status`) | action and report tested | **no** |
+| `manifest.yml` | passes Atlassian's `@forge/manifest` validator offline | `forge lint` and `forge deploy` not run yet |
+| `app.rovo` metadata (required from 5 Jan 2027) | not added: shape unconfirmed (marked TODO in the manifest) | n/a |
+| Marketplace listing | none, on purpose: a licensed or submitted app cannot be shared by installation link | n/a |
 
 The core has no Forge imports. It talks to storage through one small interface, so the same code runs in tests and in Forge.
 
 ## Run the tests
 
 ```bash
+npm install
 npm test
 ```
 
-Needs Node 20 or later. There are no dependencies.
+Needs Node 20 or later. Tests run entirely offline; dev dependencies are the Forge SDK packages (used to check against the real SDK code) and a YAML parser.
 
 ## Origin
 
