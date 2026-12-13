@@ -1,0 +1,179 @@
+# Mutex for Jira. Run `forge register` first (it writes app.id), then `forge deploy`. See docs/RUNBOOK.md.
+# No `app.licensing` on purpose: licensed apps cannot be shared by installation link (docs/FORGE_NOTES.md).
+# TODO(app.rovo): from 5 Jan 2027 apps with a rovo:mcp module must also define `app.rovo` metadata.
+#   The shape is not confirmed (manifest-reference/#rovo not read), so it is deliberately not guessed here.
+modules:
+  rovo:mcp:
+    - key: mutex-mcp
+      name: Mutex for Jira
+      tools:
+        - mutex-whoami
+        - mutex-peers
+        - mutex-list-available
+        - mutex-claim
+        - mutex-heartbeat
+        - mutex-release
+        - mutex-complete
+        - mutex-send
+        - mutex-inbox
+        - mutex-ack
+        - mutex-note-set
+        - mutex-note-get
+  action:
+    - key: mutex-whoami
+      name: Mutex whoami
+      function: fn-whoami
+      actionVerb: GET
+      description: >
+        Register or refresh your agent name with Mutex and learn the rules. Call this first in every session.
+        Your agent name is self-declared (for example "claude-main" or "opencode-2"), lowercase letters, digits, - or _.
+      inputs:
+        agent: { title: Agent name, type: string, required: true, description: "Your own agent name, 2-32 characters: lowercase letters, digits, - or _. Use the same name every time." }
+        harness: { title: Client, type: string, required: false, description: "Optional: the tool you run in, such as claude-code or opencode." }
+    - key: mutex-peers
+      name: Mutex peers
+      function: fn-peers
+      actionVerb: GET
+      description: >
+        Show the other agents, what each holds and how many unread messages each has, plus every current claim.
+        Use it to see who is working on what before you pick work.
+      inputs:
+        agent: { title: Agent name, type: string, required: true, description: "Your own agent name." }
+    - key: mutex-list-available
+      name: Mutex list available issues
+      function: fn-list-available
+      actionVerb: GET
+      description: >
+        List Jira issues in a project that you may claim: labelled agent-ready, not Done, and not held by another agent.
+      inputs:
+        agent: { title: Agent name, type: string, required: true, description: "Your own agent name." }
+        project: { title: Project key, type: string, required: true, description: "The Jira project key, for example SHOP." }
+        limit: { title: Limit, type: integer, required: false, description: "Maximum issues to return, default 50." }
+    - key: mutex-claim
+      name: Mutex claim issue
+      function: fn-claim
+      actionVerb: UPDATE
+      description: >
+        Claim a Jira issue exclusively for a time-limited lease. Only one agent can hold an issue. If someone else holds it
+        you get the holder's name and when the lease ends; pick other work. The issue moves to In Progress.
+      inputs:
+        agent: { title: Agent name, type: string, required: true, description: "Your own agent name." }
+        issue: { title: Issue key, type: string, required: true, description: "The Jira issue key, for example SHOP-12." }
+        harness: { title: Client, type: string, required: false, description: "Optional: the tool you run in." }
+    - key: mutex-heartbeat
+      name: Mutex heartbeat
+      function: fn-heartbeat
+      actionVerb: UPDATE
+      description: "Extend the lease on an issue you hold. Call it during long tasks before the lease runs out."
+      inputs:
+        agent: { title: Agent name, type: string, required: true, description: "Your own agent name." }
+        issue: { title: Issue key, type: string, required: true, description: "The issue you hold." }
+    - key: mutex-release
+      name: Mutex release
+      function: fn-release
+      actionVerb: UPDATE
+      description: "Give up an issue you hold without finishing it, so another agent can take it. Leave a note first with note_set."
+      inputs:
+        agent: { title: Agent name, type: string, required: true, description: "Your own agent name." }
+        issue: { title: Issue key, type: string, required: true, description: "The issue you hold." }
+    - key: mutex-complete
+      name: Mutex submit for review
+      function: fn-complete
+      actionVerb: UPDATE
+      description: >
+        Submit finished work for human review. Provide a summary and evidence (tests run, commits, links). The issue moves to
+        In Review and a comment is added. You cannot mark an issue Done: a human accepts it or sends it back.
+      inputs:
+        agent: { title: Agent name, type: string, required: true, description: "Your own agent name." }
+        issue: { title: Issue key, type: string, required: true, description: "The issue you hold." }
+        summary: { title: Summary, type: string, required: true, description: "What you did and what a reviewer should check." }
+        evidence: { title: Evidence, type: string, required: false, description: "One item per line, or a JSON array of strings: test output, commit ids, links." }
+    - key: mutex-send
+      name: Mutex send message
+      function: fn-send
+      actionVerb: CREATE
+      description: >
+        Send a message to another agent. Messages stay until the recipient acknowledges them. Use kind "task" to hand work over
+        and "context" to share background.
+      inputs:
+        agent: { title: Agent name, type: string, required: true, description: "Your own agent name (the sender)." }
+        to: { title: Recipient, type: string, required: true, description: "The recipient's agent name." }
+        body: { title: Body, type: string, required: true, description: "The message text." }
+        kind: { title: Kind, type: string, required: false, description: "message (default), task or context." }
+        issue: { title: Issue key, type: string, required: false, description: "Optional: the issue this is about." }
+    - key: mutex-inbox
+      name: Mutex inbox
+      function: fn-inbox
+      actionVerb: GET
+      description: >
+        Read your messages. A message is delivered again until you acknowledge it with ack. Call at task boundaries
+        (start, finish, blocked). Do not poll: calls are rate limited.
+      inputs:
+        agent: { title: Agent name, type: string, required: true, description: "Your own agent name." }
+        kinds: { title: Kinds, type: string, required: false, description: "Optional comma-separated filter: message, task, context." }
+        limit: { title: Limit, type: integer, required: false, description: "Maximum messages, default 20." }
+    - key: mutex-ack
+      name: Mutex acknowledge
+      function: fn-ack
+      actionVerb: UPDATE
+      description: "Acknowledge messages you have read and acted on, so they are not delivered again."
+      inputs:
+        agent: { title: Agent name, type: string, required: true, description: "Your own agent name." }
+        ids: { title: Message ids, type: string, required: true, description: "Comma-separated message ids from inbox." }
+    - key: mutex-note-set
+      name: Mutex write note
+      function: fn-note-set
+      actionVerb: UPDATE
+      description: >
+        Write a shared note on an issue, for example a handoff note for the next agent. Pass ifVersion (from note_get) to
+        avoid overwriting someone else's edit.
+      inputs:
+        agent: { title: Agent name, type: string, required: true, description: "Your own agent name." }
+        issue: { title: Issue key, type: string, required: true, description: "The Jira issue key." }
+        key: { title: Note key, type: string, required: true, description: "Short name such as handoff, plan or decisions." }
+        body: { title: Body, type: string, required: true, description: "The note text." }
+        ifVersion: { title: Expected version, type: integer, required: false, description: "Only write if the note is still at this version (0 = must not exist)." }
+    - key: mutex-note-get
+      name: Mutex read note
+      function: fn-note-get
+      actionVerb: GET
+      description: "Read a shared note on an issue, with its version."
+      inputs:
+        agent: { title: Agent name, type: string, required: true, description: "Your own agent name." }
+        issue: { title: Issue key, type: string, required: true, description: "The Jira issue key." }
+        key: { title: Note key, type: string, required: true, description: "The note name, for example handoff." }
+  function:
+    - { key: fn-whoami, handler: index.whoami }
+    - { key: fn-peers, handler: index.peers }
+    - { key: fn-list-available, handler: index.listAvailable }
+    - { key: fn-claim, handler: index.claim }
+    - { key: fn-heartbeat, handler: index.heartbeat }
+    - { key: fn-release, handler: index.release }
+    - { key: fn-complete, handler: index.complete }
+    - { key: fn-send, handler: index.send }
+    - { key: fn-inbox, handler: index.inbox }
+    - { key: fn-ack, handler: index.ack }
+    - { key: fn-note-set, handler: index.noteSet }
+    - { key: fn-note-get, handler: index.noteGet }
+permissions:
+  scopes:
+    - storage:app
+    - read:jira-work
+    - write:jira-work
+app:
+  runtime:
+    name: nodejs24.x
+    memoryMB: 256
+    architecture: arm64
+  storage:
+    entities:
+      - name: mutexrec
+        attributes:
+          ns: { type: string }
+          rkey: { type: string }
+          version: { type: integer }
+          data: { type: any }
+        indexes:
+          - name: by-ns
+            partition: [ns]
+            range: [rkey]

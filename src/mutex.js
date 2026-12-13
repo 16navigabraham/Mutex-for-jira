@@ -8,6 +8,11 @@ const NOTE_KEY_RE = /^[a-z0-9:_.-]{1,64}$/i;
 const KINDS = new Set(["message", "task", "context"]);
 const CLAIMABLE_AFTER = new Set(["released", "sent_back", "stale"]);
 
+export const normalizeIssueKey = (issue) => {
+  const key = String(issue ?? "").trim().toUpperCase();
+  return ISSUE_RE.test(key) ? key : null;
+};
+
 export function createMutex({
   store,
   now = () => Date.now(),
@@ -29,10 +34,7 @@ export function createMutex({
     if (allow && !allow.has(agent)) return bad("not_allowed", { agent });
     return null;
   }
-  function normIssue(issue) {
-    const key = String(issue ?? "").trim().toUpperCase();
-    return ISSUE_RE.test(key) ? key : null;
-  }
+  const normIssue = normalizeIssueKey;
 
   async function event(type, data = {}) {
     const ts = now();
