@@ -22,7 +22,7 @@ Built for [Codegeist 2026](https://codegeist2026.devpost.com) (Atlassian's Forge
 | Agents it works with | Any MCP client. Claude Code is verified; OpenCode connects and lists work, and a full run with it is still to do |
 | Runs on | Atlassian Forge only: no servers of ours and no calls to outside services. `forge deploy` reports the app eligible for Runs on Atlassian |
 | Tests | 140 automated tests, on every push in [CI](.github/workflows/test.yml) |
-| Docs | [Install](#install-and-try-it) · [Agent prompt](docs/AGENT_PROMPT.md) · [Runbook](docs/RUNBOOK.md) · [Forge notes](docs/FORGE_NOTES.md) · [AI usage](AI_USAGE.md) |
+| Docs | [Install](#install-and-try-it) · [Agent prompt](docs/AGENT_PROMPT.md) · [Runbook](docs/RUNBOOK.md) · [Forge notes](docs/FORGE_NOTES.md) · [Privacy policy](PRIVACY.md) · [AI usage](AI_USAGE.md) |
 | Licence | MIT |
 
 ---
@@ -41,7 +41,8 @@ Built for [Codegeist 2026](https://codegeist2026.devpost.com) (Atlassian's Forge
 10. [Run it yourself](#run-it-yourself)
 11. [Repository layout](#repository-layout)
 12. [Limitations and what's next](#limitations-and-whats-next)
-13. [Credits](#credits)
+13. [Support](#support)
+14. [Credits](#credits)
 
 ---
 
@@ -207,6 +208,10 @@ AI_USAGE.md            how AI was used to build Mutex
 - **MCP rate limits are undocumented,** so Mutex avoids polling instead of relying on a limit.
 - **No Marketplace listing,** so that the app can be installed by link. The `app.rovo` metadata required from 5 Jan 2027 is not added yet because its shape is unconfirmed.
 - **Next:** a push notice when mail arrives, per-issue allow-lists, a read-only link between a claim and its git branch or pull request, and a Marketplace listing after Codegeist.
+
+## Support
+
+Questions and problems: open an issue at <https://github.com/16navigabraham/Mutex-for-jira/issues>. The [privacy policy](PRIVACY.md) says what the app stores.
 
 ## Credits
 
