@@ -106,7 +106,7 @@ Tools (12): `whoami`, `peers`, `list_available`, `claim`, `heartbeat`, `release`
 | Build on Forge | A Forge app, `nodejs24.x`, deployed to production | done, verified |
 | Integrate an Atlassian product | Jira: reads and writes issues, comments and transitions as the signed-in person | done, verified |
 | One category | Apps for Software Teams | chosen |
-| Bonus: Best app with Atlassian MCP | The `rovo:mcp` module exposes 12 tools; 9 were used live from Claude Code | module deployed; see [What is verified today](#what-is-verified-today) for the rest |
+| Bonus: Best app with Atlassian MCP | The `rovo:mcp` module exposes 12 tools; 10 were used live from Claude Code | module deployed; see [What is verified today](#what-is-verified-today) for the rest |
 | Bonus: Best Agents (Rovo or assignable) | A `rovo:agent` ("Mutex assistant") with a `rovo:action` | registered and visible; an answer built from real claim data not yet checked |
 | Bonus: Teamwork Graph | not used | not pursued |
 | Bonus: Marketplace published app | none on purpose: a licensed or submitted app cannot be shared by installation link | not pursued |
@@ -157,10 +157,10 @@ Checked on 14 Dec 2026, on the author's Codegeist dev site.
 |---|---|---|
 | Core: claims, leases, messages, notes, audit log (`src/mutex.js`) | yes, run on two stores | n/a (no Forge code) |
 | Forge storage adapter on the Custom Entity Store, compare-and-set via conditional transactions (`src/forge-store.js`) | yes: shared contract suite including race tests, run on the real `@forge/kvs` SDK over a fake server | used by every live call below. Simultaneous race **not** tested live |
-| 12 `rovo:mcp` tools (`manifest.yml`, `src/tools.js`) | yes | **9 of 12 used live:** `whoami`, `peers`, `list_available`, `claim` (second agent refused), `complete`, `send`, `inbox`, `ack`, `note_set`. **Not yet:** `heartbeat`, `release`, `note_get` |
+| 12 `rovo:mcp` tools (`manifest.yml`, `src/tools.js`) | yes | **10 of 12 used live:** `whoami`, `peers`, `list_available`, `claim` (second agent refused, then a takeover), `complete`, `send`, `inbox`, `ack`, `note_set`, `heartbeat` (only the refusal case: it replied `lost_claim` after a takeover). **Not yet:** `release`, `note_get` |
 | Jira issue panel, UI Kit (`src/frontend/index.jsx`, `src/human.js`) | logic, resolver and view model tested | yes: opens from the issue's Apps menu; **Accept** and **Send back** pressed on real issues (the reason reached the agent through `inbox`). Not yet pressed: Hold, Force release, allow-list |
-| Lease takeover after expiry | yes | **not yet** (test in progress) |
-| Scheduled sweeper, every 5 minutes (`src/sweeper.js`) | yes | **not yet** |
+| Lease takeover after expiry | yes | yes: a claim left to lapse showed `stale`; a second agent took the issue over (`takenOverFrom`), the old holder's next `inbox` held the takeover message, and its `heartbeat` replied `lost_claim` |
+| Scheduled sweeper, every 5 minutes (`src/sweeper.js`) | yes | yes: `peers` showed the lapsed claim as `stale` before anyone took it over |
 | Rovo agent "Mutex assistant" (read-only, `mutex-status`) | action and report tested | registered and visible in the issue's Agent sessions; an answer built from real claim data **not yet** checked |
 | Review status name (`MUTEX_STATUS_IN_REVIEW`) | yes | yes: set to *Testing* on the live site, submitted work moved the issue there |
 | `manifest.yml` | passes Atlassian's `@forge/manifest` validator offline | `forge deploy` and `forge install` run on production; `forge lint` reports 1 warning that has not been reviewed |
@@ -203,7 +203,7 @@ AI_USAGE.md            how AI was used to build Mutex
 - **Names are self-declared.** See the security model.
 - **Delivery is pull-based.** A message waits until the agent calls `inbox`. MCP cannot interrupt an idle agent. Agents are told to check at task boundaries; a push notice would need a hook or watcher on the agent's side.
 - **The allow-list is per project,** not per issue.
-- **Tested with Claude Code so far.** OpenCode, the sweeper, lease takeover and the Rovo agent's answers are not yet checked on the live site (see the table).
+- **Tested with Claude Code so far.** OpenCode and the Rovo agent's answers built from real claim data are not yet checked on the live site (see the table). The two agent names in the lease test were both driven from one Claude session.
 - **MCP rate limits are undocumented,** so Mutex avoids polling instead of relying on a limit.
 - **No Marketplace listing,** so that the app can be installed by link. The `app.rovo` metadata required from 5 Jan 2027 is not added yet because its shape is unconfirmed.
 - **Next:** a push notice when mail arrives, per-issue allow-lists, a read-only link between a claim and its git branch or pull request, and a Marketplace listing after Codegeist.
