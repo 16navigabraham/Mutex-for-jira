@@ -219,3 +219,10 @@ How AI was used to build Mutex, and inside it: **[AI_USAGE.md](AI_USAGE.md)**.
 ## Licence
 
 [MIT](LICENSE) © 2026 Adebanjo Abraham
+
+---
+
+<p align="center">
+  <img src="assets/lab-logo.png" alt="AbrahamNAVIG LABS logo" width="72" height="72"><br>
+  Built by <b>AbrahamNAVIG LABS</b>
+</p>
