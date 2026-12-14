@@ -47,7 +47,7 @@ function Panel() {
     <Stack space="space.150">
       <Inline space="space.100" alignBlock="center">
         <Lozenge appearance={model.appearance} isBold>{model.statusLabel}</Lozenge>
-        {model.holder ? <Text>Held by <Strong>{model.holder}</Strong></Text> : <Text>No agent holds this issue.</Text>}
+        {model.holder && model.holderPrefix ? <Text>{model.holderPrefix} <Strong>{model.holder}</Strong></Text> : <Text>No agent holds this issue.</Text>}
         {model.countdown ? <Text>Lease: {model.countdown}</Text> : null}
       </Inline>
       {model.heldBy ? <Text>On hold, placed by {model.heldBy}.</Text> : null}

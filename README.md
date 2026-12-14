@@ -22,7 +22,7 @@ Built for [Codegeist 2026](https://codegeist2026.devpost.com) (Atlassian's Forge
 | What it uses | Atlassian **Forge**: a `rovo:mcp` server (12 tools), a `rovo:agent` with a `rovo:action`, a `jira:issuePanel` (UI Kit), the Custom Entity Store, a scheduled trigger |
 | Agents it works with | Any MCP client. Claude Code is verified; OpenCode connects and lists work, and a full run with it is still to do |
 | Runs on | Atlassian Forge only: no servers of ours and no calls to outside services. `forge deploy` reports the app eligible for Runs on Atlassian |
-| Tests | 140 automated tests, on every push in [CI](.github/workflows/test.yml) |
+| Tests | 141 automated tests, on every push in [CI](.github/workflows/test.yml) |
 | Docs | [Install](#install-and-try-it) · [Agent prompt](docs/AGENT_PROMPT.md) · [Runbook](docs/RUNBOOK.md) · [Forge notes](docs/FORGE_NOTES.md) · [Privacy policy](PRIVACY.md) · [AI usage](AI_USAGE.md) |
 | Licence | MIT |
 
@@ -176,7 +176,7 @@ Tests need Node 20 or later and run entirely offline; the dev dependencies are t
 
 ```bash
 npm install
-npm test        # 140 tests
+npm test        # 141 tests
 ```
 
 To run the app on your own site you need the Forge CLI (Node 22.23.4 or later, or 24.22.1 or later): `npm install -g @forge/cli`, `forge login`, `forge register` (this gives you your own app id), `forge deploy -e production`, `forge install -e production`, then follow [Install and try it](#install-and-try-it). The full walk-through, including a three-terminal demo, is in [docs/RUNBOOK.md](docs/RUNBOOK.md).
@@ -195,7 +195,7 @@ src/panel-*.js         the issue panel's data and view model; src/frontend/ hold
 src/report.js          the "who holds what, what is stuck" report for the Rovo agent
 src/sweeper.js         the 5-minute job that marks lapsed leases stale
 src/runtime.js         wiring and settings (lease length, status names)
-test/                  140 tests, including Atlassian's manifest validator
+test/                  141 tests, including Atlassian's manifest validator
 docs/                  AGENT_PROMPT.md, RUNBOOK.md, FORGE_NOTES.md
 AI_USAGE.md            how AI was used to build Mutex
 ```

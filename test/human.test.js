@@ -145,3 +145,16 @@ test("the project view lists claims for one project only", async () => {
   const rows = await rt.human.projectClaims("shop");
   assert.deepEqual(rows.map((r) => r.issue), ["SHOP-1"]);
 });
+
+test("the panel says what the agent did, not 'Held by', once the work is submitted, sent back, accepted or released", () => {
+  const view = (state) => ({ issue: "SHOP-1", project: "SHOP", now: 1000, claim: { state, owner: "claude-cloud", leaseUntil: 5000 } });
+  const say = (state) => { const m = buildPanelModel(view(state)); return m.holderPrefix ? `${m.holderPrefix} ${m.holder}` : null; };
+  assert.equal(say("claimed"), "Held by claude-cloud");
+  assert.equal(say("stale"), "Last held by claude-cloud");
+  assert.equal(say("submitted"), "Submitted by claude-cloud");
+  assert.equal(say("sent_back"), "Sent back to claude-cloud");
+  assert.equal(say("accepted"), "Work by claude-cloud");
+  assert.equal(say("on_hold"), "Last held by claude-cloud");
+  assert.equal(say("released"), null);
+  assert.equal(buildPanelModel({ issue: "SHOP-1", project: "SHOP", now: 1000, claim: null }).holderPrefix, null);
+});

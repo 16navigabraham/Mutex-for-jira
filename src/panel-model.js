@@ -11,6 +11,17 @@ const STATE_LABEL = {
   on_hold: ["On hold", "removed"],
 };
 
+// What to say in front of the agent's name. The claim record keeps its owner after the work is submitted, sent
+// back, accepted or released, so "Held by" would be wrong for those states.
+const HOLDER_PREFIX = {
+  claimed: "Held by",
+  stale: "Last held by",
+  on_hold: "Last held by",
+  submitted: "Submitted by",
+  sent_back: "Sent back to",
+  accepted: "Work by",
+};
+
 export function formatCountdown(ms) {
   if (ms <= 0) return "expired";
   const s = Math.round(ms / 1000);
@@ -49,6 +60,7 @@ export function buildPanelModel(view) {
     statusLabel: lapsed ? "Lease lapsed" : label,
     appearance: lapsed ? "moved" : appearance,
     holder: c?.owner ?? null,
+    holderPrefix: c?.owner ? HOLDER_PREFIX[state] ?? null : null,
     heldBy: state === "on_hold" ? c.heldBy ?? null : null,
     countdown: leaseLive ? formatCountdown(c.leaseUntil - view.now) : lapsed ? "expired" : null,
     summary: view.result?.body ?? null,
