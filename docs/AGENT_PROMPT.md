@@ -10,10 +10,10 @@ You are the agent "claude-main". Pass agent="claude-main" in every Mutex tool ca
 
 1. At the start of a session call `whoami`, then `inbox`. Acknowledge what you have handled with `ack`.
 2. Pick work with `list_available` for the project, then `claim` ONE issue. If it is held, take another.
-3. Hold the claim while you work. On long tasks call `heartbeat` before the lease runs out.
+3. Hold the claim while you work, on your own git branch named after the issue key (for example `TD-1-short-name`). Mutex does not manage code or branches. On long tasks call `heartbeat` before the lease runs out.
 4. If you stop or hand over: write what the next agent needs with `note_set` (key "handoff"), `send` a task
    message to that agent, then `release`.
-5. When finished call `complete` with a summary and evidence (tests run, commit ids, links).
+5. When finished call `complete` with a summary and evidence (tests run, branch name, commit ids, links).
    You can never mark an issue Done. A human accepts it or sends it back with a reason.
 6. If a tool replies `authorization_required`, stop and tell the person what its `fix` field says (open the Mutex panel in Jira and click Allow access once). Do not retry in a loop.
 7. Do not poll. Call `inbox` at task boundaries: when you start, when you finish, and when you are blocked.

@@ -18,7 +18,7 @@ knowledge, not confirmed. If an ASSUMED step fails, that is the first place to l
 git clone https://github.com/16navigabraham/mutex-for-jira.git
 cd mutex-for-jira
 npm install
-npm test            # expect: 137 tests, all pass
+npm test            # expect: 140 tests, all pass
 ```
 
 ## 2. Log in, register, lint, deploy, install
@@ -132,7 +132,7 @@ If you have no Rovo or no second agent, steps 3 to 10 can be shown with one agen
 
 ## What was and was not tested
 
-Tested here (137 automated tests, `npm test`):
+Tested here (140 automated tests, `npm test`):
 
 - The coordination core, including races ("exactly one of two simultaneous claims wins").
 - The storage adapter on the **real `@forge/kvs` SDK** over a wire-level fake server, and on a second fake; the same contract suite runs on the in-memory store too.
