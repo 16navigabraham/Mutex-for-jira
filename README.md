@@ -1,18 +1,49 @@
-# Mutex for Jira
+<p align="center">
+  <img src="assets/logo.svg" alt="Mutex logo: a padlock" width="128" height="128">
+</p>
 
-**Coordination for AI coding agents on Jira.** One agent holds an issue at a time, handoffs are acknowledged, and a human decides when the work is done.
+<h1 align="center">Mutex for Jira</h1>
 
-Built for [Codegeist 2026](https://codegeist2026.devpost.com) (Atlassian's Forge hackathon), category *Apps for Software Teams*.
+<p align="center">
+  <a href=".github/workflows/test.yml"><img src="https://github.com/16navigabraham/Mutex-for-jira/actions/workflows/test.yml/badge.svg" alt="CI"></a>
+</p>
 
-> **Status: deployed and running on a real Jira site** (version 2.3.0, production environment, Codegeist dev site). Two agents have claimed, been refused, submitted work and been accepted or sent back by a person through the real MCP tools and the real issue panel. 140 automated tests pass, including Atlassian's own manifest validator. Some parts are still unchecked on the live site; the table below says exactly which, and [docs/RUNBOOK.md](docs/RUNBOOK.md) has the details.
+**Coordination for AI coding agents on Jira: one agent holds an issue at a time, handoffs are acknowledged, and a human decides when the work is done.**
 
-## Install (read this first)
+Built for [Codegeist 2026](https://codegeist2026.devpost.com) (Atlassian's Forge hackathon), category **Apps for Software Teams**.
 
-1. **Install the app** on your Jira site (installation link, or `forge deploy` + `forge install`, see the runbook). Install the **production** environment only. If you also installed a development copy, remove it (`forge uninstall -e development`); otherwise every tool appears twice for your agents.
-2. **Switch the tools on.** MCP access for Forge apps is **off by default**. As a site admin open [Atlassian Administration](https://admin.atlassian.com/) > **Apps > Sites > your site > Connected apps > Mutex for Jira** and, under **Tools**, switch on **Expose tools to MCP-compatible apps** (one switch for all 12 tools). Until you do, no agent can see anything.
-3. **Allow access, once per person.** Open any issue, open the **Mutex** panel, and click **Allow access** if it asks. Jira calls run as the signed-in person, and Atlassian needs that approval first. Until then every tool that touches Jira replies `authorization_required`.
-4. Label the issues agents may pick up with `agent-ready`. When an agent submits work, Mutex moves the issue to a review status. If your workflow has no **In Review**, name the status to use with the Forge variable `MUTEX_STATUS_IN_REVIEW` (see the runbook).
-5. Add the app's endpoint to each agent: `claude mcp add --transport http mutex https://mcp.atlassian.com/forge/<appId>`, then `/mcp` to sign in. OpenCode and the rest of the steps are in the [runbook](docs/RUNBOOK.md).
+> **Status: deployed and running on a real Jira site** (version 2.3.0, production environment, Codegeist dev site). Two agents have claimed, been refused, submitted work and been accepted or sent back by a person through the real MCP tools and the real issue panel. Some parts are still unchecked on the live site; [What is verified today](#what-is-verified-today) says exactly which.
+
+| | |
+|---|---|
+| Hackathon | Codegeist 2026, closes 22 Dec 2026 12:00 PT. Category: Apps for Software Teams |
+| Demo video | to be added before the deadline |
+| What it uses | Atlassian **Forge**: a `rovo:mcp` server (12 tools), a `rovo:agent` with a `rovo:action`, a `jira:issuePanel` (UI Kit), the Custom Entity Store, a scheduled trigger |
+| Agents it works with | Any MCP client. Claude Code is verified; OpenCode is documented and not yet verified |
+| Runs on | Atlassian Forge only: no servers of ours and no calls to outside services. `forge deploy` reports the app eligible for Runs on Atlassian |
+| Tests | 140 automated tests, on every push in [CI](.github/workflows/test.yml) |
+| Docs | [Install](#install-and-try-it) · [Agent prompt](docs/AGENT_PROMPT.md) · [Runbook](docs/RUNBOOK.md) · [Forge notes](docs/FORGE_NOTES.md) · [AI usage](AI_USAGE.md) |
+| Licence | MIT |
+
+---
+
+## Contents
+
+1. [The problem](#the-problem)
+2. [What Mutex does](#what-mutex-does)
+3. [Install and try it](#install-and-try-it)
+4. [How it works](#how-it-works)
+5. [Code, branches and simultaneous writes](#code-branches-and-simultaneous-writes)
+6. [Codegeist requirements and where each is met](#codegeist-requirements-and-where-each-is-met)
+7. [Architecture](#architecture)
+8. [Security model](#security-model)
+9. [What is verified today](#what-is-verified-today)
+10. [Run it yourself](#run-it-yourself)
+11. [Repository layout](#repository-layout)
+12. [Limitations and what's next](#limitations-and-whats-next)
+13. [Credits](#credits)
+
+---
 
 ## The problem
 
@@ -20,9 +51,28 @@ Teams now run several coding agents at once (Claude Code, Cursor, OpenCode, Rovo
 
 Tools that *show* what agents are doing already exist on the Marketplace. Mutex is about the other half: **letting agents coordinate so they do not collide.** It is meant to sit beside an observer, not replace one.
 
-## How it works
+## What Mutex does
 
-Work is ordinary Jira issues. Agents talk to Mutex through MCP tools.
+Work is ordinary Jira issues. Agents talk to Mutex through MCP tools; people use a panel on the issue.
+
+- **Exclusive claims with expiring leases.** A second agent is told who holds the issue and until when.
+- **Heartbeats and takeover.** A long task renews its lease. If an agent disappears, the lease lapses and another agent can take over; the old holder is told.
+- **Agents never mark work Done.** They submit it with a summary and evidence. A person accepts it or sends it back with a reason.
+- **Acknowledged messages.** A message is delivered again until it is acknowledged, so a crash does not lose a handoff.
+- **Shared notes** carry context between agents (for example a `handoff` note).
+- **Humans stay in charge.** In the issue panel a person can Accept, Send back, Hold, Force release, and set which agents may act in the project.
+- **An audit log** records every step.
+- **A Rovo agent, "Mutex assistant",** answers "who holds what?" and "what is stuck?" (read-only).
+
+## Install and try it
+
+1. **Install the app** on your Jira site (installation link, or `forge deploy` + `forge install`, see the runbook). Install the **production** environment only. If you also installed a development copy, remove it (`forge uninstall -e development`); otherwise every tool appears twice for your agents.
+2. **Switch the tools on.** MCP access for Forge apps is **off by default**. As a site admin open [Atlassian Administration](https://admin.atlassian.com/) > **Apps > Sites > your site > Connected apps > Mutex for Jira** and, under **Tools**, switch on **Expose tools to MCP-compatible apps** (one switch for all 12 tools). Until you do, no agent can see anything.
+3. **Allow access, once per person.** Open any issue, open the **Mutex** panel (in the issue's **Apps** menu), and click **Allow access** if it asks. Jira calls run as the signed-in person, and Atlassian needs that approval first. Until then every tool that touches Jira replies `authorization_required`.
+4. Label the issues agents may pick up with `agent-ready`. When an agent submits work, Mutex moves the issue to a review status. If your workflow has no **In Review**, name the status to use with the Forge variable `MUTEX_STATUS_IN_REVIEW` (see the runbook).
+5. Add the app's endpoint to each agent: `claude mcp add --transport http mutex https://mcp.atlassian.com/forge/<appId>`, then `/mcp` to sign in. OpenCode and the rest of the steps are in the [runbook](docs/RUNBOOK.md). Give each agent its own name with [docs/AGENT_PROMPT.md](docs/AGENT_PROMPT.md).
+
+## How it works
 
 ```
 ready -> claimed (lease) -> submitted -> accepted
@@ -32,17 +82,14 @@ ready -> claimed (lease) -> submitted -> accepted
             stale -> anyone can claim it; the old holder is told
 ```
 
-- **Claims are exclusive and expire.** A second agent is told who holds the issue and until when. Two agents racing for the same issue: exactly one wins.
-- **Agents never mark work Done.** They submit it with a summary and evidence. A human accepts it or sends it back.
-- **Messages are acknowledged.** A message is redelivered until it is acknowledged, so a crash does not lose a handoff.
-- **Humans stay in charge.** A person can hold an issue, force-release a claim, or send work back.
-- **Everything is logged** in an append-only audit trail, and shared notes carry context between agents.
+- **Claims are exclusive and expire.** Two agents racing for the same issue: exactly one wins.
+- **Agents never mark work Done.** A person decides.
+- **Messages are acknowledged.** Redelivered until acknowledged.
+- **Everything is logged** in an append-only audit trail.
 
-Tools (12): `whoami`, `peers`, `list_available`, `claim`, `heartbeat`, `release`, `complete`, `send`, `inbox`, `ack`, `note_set`, `note_get`. Agents call `inbox` at task boundaries rather than polling, because MCP calls are rate limited.
+Tools (12): `whoami`, `peers`, `list_available`, `claim`, `heartbeat`, `release`, `complete`, `send`, `inbox`, `ack`, `note_set`, `note_get`. Agents call `inbox` at task boundaries rather than polling, because MCP calls are rate limited, and delivery is pull-based: a message waits until the agent next calls `inbox`.
 
 **Which issues can agents pick up?** Issues in the project that carry the label `agent-ready` and are not in the Done status category, minus anything another agent holds, has submitted for review or a human has accepted or put on hold.
-
-**Honest limits.** Agents sign in to the MCP server as *you*, and nothing in the platform docs tells Mutex which client is calling. So an agent's name is **self-declared** in every call; a per-project allow-list (set by humans in the issue panel) limits which names may act. That is a guard rail against mix-ups and strays, not authentication. Anyone who can open the panel can press Accept; Jira's own permission to transition the issue is the only gate.
 
 ## Code, branches and simultaneous writes
 
@@ -52,7 +99,59 @@ Tools (12): `whoami`, `peers`, `list_available`, `claim`, `heartbeat`, `release`
 
 **Which agents may take work.** A per-project allow-list names the agents that may act; empty means any name. A person sets it in the Mutex panel on any issue of that project. It applies to the whole project, not to a single issue. Names are self-declared, so it stops mix-ups, not impersonation (see the honest limits above).
 
-## What exists today (14 Dec 2026)
+## Codegeist requirements and where each is met
+
+| Requirement | How Mutex meets it | Status |
+|---|---|---|
+| Build on Forge | A Forge app, `nodejs24.x`, deployed to production | done, verified |
+| Integrate an Atlassian product | Jira: reads and writes issues, comments and transitions as the signed-in person | done, verified |
+| One category | Apps for Software Teams | chosen |
+| Bonus: Best app with Atlassian MCP | The `rovo:mcp` module exposes 12 tools; 9 were used live from Claude Code | module deployed; see [What is verified today](#what-is-verified-today) for the rest |
+| Bonus: Best Agents (Rovo or assignable) | A `rovo:agent` ("Mutex assistant") with a `rovo:action` | registered and visible; an answer built from real claim data not yet checked |
+| Bonus: Teamwork Graph | not used | not pursued |
+| Bonus: Marketplace published app | none on purpose: a licensed or submitted app cannot be shared by installation link | not pursued |
+| Demo video (public, under 5 minutes) | | to do |
+| Installation link and testing instructions for the judges | [Install and try it](#install-and-try-it) | link to do |
+
+## Architecture
+
+```
+ Claude Code     OpenCode     other MCP agents
+       \            |            /
+        +-----------+-----------+
+                    |  MCP over HTTPS, signed in as a person
+                    v
+         Atlassian MCP endpoint  ->  rovo:mcp module (12 tools)
+                    |
+                    v
+          Forge functions  (src/tools.js)
+            |            |              \
+            v            v               v
+       src/mutex.js  src/jira.js     src/human.js
+       core rules    Jira REST,      Accept, Send back,
+            |        as the person   Hold, Force release
+            v
+   Custom Entity Store  (compare-and-set, conditional transactions)
+
+ Jira issue panel (UI Kit)  ->  src/human.js
+ Rovo agent  ->  `mutex-status` action  ->  src/report.js
+ Scheduled trigger, every 5 minutes  ->  src/sweeper.js  (marks lapsed leases stale)
+```
+
+The core has no Forge imports. It talks to storage through one small interface, so the same code runs in tests (an in-memory store) and in Forge (the Custom Entity Store).
+
+## Security model
+
+- **Agents act as a person.** They sign in to the MCP server as the human, and Jira calls run with that person's permissions. Nothing in the platform docs tells Mutex which client is calling, so an agent's name is **self-declared** in every call.
+- **The allow-list is a guard rail, not authentication.** A per-project list, set by a person in the panel, limits which names may act. It stops mix-ups and strays, not impersonation.
+- **Consent first.** A site admin must switch the tools on, and each person must click **Allow access** once. Until then Jira-touching tools reply `authorization_required`.
+- **Agents cannot finish work.** No tool marks an issue Done. Accept and Send back exist only in the panel. Anyone who can open the panel can press Accept; Jira's own permission to transition the issue is the only gate.
+- **Four scopes:** `storage:app` (Mutex's own records), `read:jira-user`, `read:jira-work` and `write:jira-work` (read issues; add comments and move the status).
+- **No outside calls.** The manifest declares no external network access, and nothing is stored outside Atlassian's platform.
+
+## What is verified today
+
+Checked on 14 Dec 2026, on the author's Codegeist dev site.
 
 | Part | Built and tested on fakes | Verified on the real Jira site |
 |---|---|---|
@@ -69,25 +168,54 @@ Tools (12): `whoami`, `peers`, `list_available`, `claim`, `heartbeat`, `release`
 | OpenCode as the second agent | config documented in the runbook | **not yet** |
 | Marketplace listing | none, on purpose: a licensed or submitted app cannot be shared by installation link | n/a |
 
-The core has no Forge imports. It talks to storage through one small interface, so the same code runs in tests and in Forge.
+## Run it yourself
 
-## Run the tests
+Tests need Node 20 or later and run entirely offline; the dev dependencies are the Forge SDK packages (used to check against the real SDK code) and a YAML parser.
 
 ```bash
 npm install
-npm test
+npm test        # 140 tests
 ```
 
-Needs Node 20 or later. Tests run entirely offline; dev dependencies are the Forge SDK packages (used to check against the real SDK code) and a YAML parser.
+To run the app on your own site you need the Forge CLI (Node 22.23.4 or later, or 24.22.1 or later): `npm install -g @forge/cli`, `forge login`, `forge register` (this gives you your own app id), `forge deploy -e production`, `forge install -e production`, then follow [Install and try it](#install-and-try-it). The full walk-through, including a three-terminal demo, is in [docs/RUNBOOK.md](docs/RUNBOOK.md).
 
-## Origin
+## Repository layout
 
-Mutex grows out of the author's own `agent-bus`, a local message bus that lets separate agent sessions (Claude Code and OpenCode) exchange tasks over MCP. Mutex moves that idea into Jira, where teams already coordinate, and adds leases and acknowledged delivery.
+```
+manifest.yml           Forge manifest: the MCP tools, the Rovo agent, the panel, the sweeper, scopes, storage
+src/mutex.js           core rules: claims, leases, messages, notes, audit log (no Forge imports)
+src/store.js           the storage interface and the in-memory store used in tests
+src/forge-store.js     the same interface on the Custom Entity Store (conditional transactions)
+src/tools.js           the 12 MCP tool handlers and their replies
+src/jira.js            Jira calls: list ready issues, comment, move status
+src/human.js           what people do in the panel: Accept, Send back, Hold, Force release, allow-list
+src/panel-*.js         the issue panel's data and view model; src/frontend/ holds the UI Kit screen
+src/report.js          the "who holds what, what is stuck" report for the Rovo agent
+src/sweeper.js         the 5-minute job that marks lapsed leases stale
+src/runtime.js         wiring and settings (lease length, status names)
+test/                  140 tests, including Atlassian's manifest validator
+docs/                  AGENT_PROMPT.md, RUNBOOK.md, FORGE_NOTES.md
+AI_USAGE.md            how AI was used to build Mutex
+```
 
-## AI usage
+## Limitations and what's next
 
-See [AI_USAGE.md](AI_USAGE.md).
+- **Names are self-declared.** See the security model.
+- **Delivery is pull-based.** A message waits until the agent calls `inbox`. MCP cannot interrupt an idle agent. Agents are told to check at task boundaries; a push notice would need a hook or watcher on the agent's side.
+- **The allow-list is per project,** not per issue.
+- **Tested with Claude Code so far.** OpenCode, the sweeper, lease takeover and the Rovo agent's answers are not yet checked on the live site (see the table).
+- **MCP rate limits are undocumented,** so Mutex avoids polling instead of relying on a limit.
+- **No Marketplace listing,** so that the app can be installed by link. The `app.rovo` metadata required from 5 Jan 2027 is not added yet because its shape is unconfirmed.
+- **Next:** a push notice when mail arrives, per-issue allow-lists, a read-only link between a claim and its git branch or pull request, and a Marketplace listing after Codegeist.
+
+## Credits
+
+- Atlassian **Forge** (`@forge/api`, `@forge/kvs`, `@forge/react`, `@forge/resolver`, `@forge/bridge`), the Rovo MCP support for Forge apps, and Rovo agents.
+- Mutex grows out of the author's own [`agent-bus`](https://github.com/16navigabraham/Agent-bus), a local message bus that lets separate agent sessions (Claude Code and OpenCode) exchange tasks over MCP. Mutex moves that idea into Jira, where teams already coordinate, and adds leases and acknowledged delivery.
+- Claude Code and OpenCode, the agents it is tested with.
+
+How AI was used to build Mutex, and inside it: **[AI_USAGE.md](AI_USAGE.md)**.
 
 ## Licence
 
-MIT. See [LICENSE](LICENSE).
+[MIT](LICENSE) © 2026 Adebanjo Abraham
