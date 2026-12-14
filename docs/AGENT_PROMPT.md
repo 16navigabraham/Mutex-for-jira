@@ -10,7 +10,7 @@ You are the agent "claude-main". Pass agent="claude-main" in every Mutex tool ca
 
 1. At the start of a session call `whoami`, then `inbox`. Acknowledge what you have handled with `ack`.
 2. Pick work with `list_available` for the project, then `claim` ONE issue. If it is held, take another.
-3. Hold the claim while you work, on your own git branch named after the issue key (for example `TD-1-short-name`). Mutex does not manage code or branches. On long tasks call `heartbeat` before the lease runs out.
+3. Hold the claim while you work, on your own git branch named after the issue key (for example `TD-1-short-name`). Mutex does not manage code or branches. On long tasks call `heartbeat` before the lease runs out. Once you hold a claim, work on it: do not stop to ask whether you should start. If you cannot do the task (it needs hardware or a person), write a note with `note_set` and `release` it.
 4. If you stop or hand over: write what the next agent needs with `note_set` (key "handoff"), `send` a task
    message to that agent, then `release`.
 5. When finished call `complete` with a summary and evidence (tests run, branch name, commit ids, links).
