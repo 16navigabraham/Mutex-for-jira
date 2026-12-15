@@ -140,12 +140,12 @@ Tested here (141 automated tests, `npm test`):
 - All 12 tools, the human panel actions, the resolver (real `@forge/resolver`), the sweeper, the report, on those fakes plus a strict fake Jira (workflow, ADF comments, transitions).
 - `manifest.yml` against Atlassian's own validator (`@forge/manifest`), with a negative control.
 
-**Checked on the real site (13 to 14 Dec 2026, the author's Codegeist dev site):** deploy and install on production; the OAuth sign-in from Claude Code and OpenCode; the Connected apps switch; Allow access; all 12 tools; claims against real issues, including a refusal while another agent holds the issue; `complete` and the Jira status move; the Jira REST calls (search, comments, transitions); the panel (opens from the Apps menu, Accept and Send back); lease lapse, takeover and the old holder's `lost_claim`; the 5-minute sweeper marking a lapsed claim stale; the Rovo agent answering from live claim data; `MUTEX_STATUS_IN_REVIEW` taking effect after a deploy.
+**Checked on the real site (13 to 14 Dec 2026, the author's Codegeist dev site):** deploy and install on production; the OAuth sign-in from Claude Code and OpenCode; the Connected apps switch; Allow access; all 12 tools; claims against real issues, including a refusal while another agent holds the issue; `complete` and the Jira status move; the Jira REST calls (search, comments, transitions); the panel (opens from the Apps menu; Accept, Send back, Hold, Unhold, Force release and the allow-list were all pressed); lease lapse, takeover and the old holder's `lost_claim`; the 5-minute sweeper marking a lapsed claim stale; the Rovo agent answering from live claim data; `MUTEX_STATUS_IN_REVIEW` taking effect after a deploy.
 
 **Still not verified:**
 
 - That the real storage server resolves many **simultaneous** writes atomically, as documented. The conditional writes worked one call at a time, and one pair of parallel claims on a lapsed issue gave exactly one winner (15 Dec), but the harness cannot prove the calls overlapped on the server; a heavier race was not run.
-- The panel's Hold, Force release and allow-list controls, and a Send back that OpenCode reads in its inbox.
+- A Send back that OpenCode reads in its inbox.
 - `MUTEX_LEASE_SECONDS` taking effect.
 - `forge lint` reports 1 warning that has not been reviewed.
 - MCP rate limits: not documented anywhere I could read. Agents are told to call `inbox` at task boundaries, not to poll.
