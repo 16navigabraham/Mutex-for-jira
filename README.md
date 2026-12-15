@@ -14,11 +14,15 @@ Built for [Codegeist 2026](https://codegeist2026.devpost.com) (Atlassian's Forge
 
 > **Status: deployed and running on a real Jira site** (production environment, on a Codegeist dev site). Two agents have claimed, been refused, submitted work and been accepted or sent back by a person through the real MCP tools and the real issue panel. Some parts are still unchecked on the live site; [What is verified today](#what-is-verified-today) says exactly which.
 
+**Demo video:** https://youtu.be/-QS4SCmhHeI
+
+https://github.com/user-attachments/assets/ea00128e-f3f7-4b31-a76a-195c75012fdc
+
 | | |
 |---|---|
 | Hackathon | Codegeist 2026, closes 22 Dec 2026 12:00 PT. Category: Apps for Software Teams |
 | Install | [Installation link for Jira](https://developer.atlassian.com/console/install/12076504-8022-4803-8636-bda6e0f2b8ee?signature=AYABeH3hM6Dv8Lt9YUINa%2F4O1jwAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBwffJqkEAUnwyq4V4Qavw0QAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDK3GrNgJXjoegVo0KAIBEIA7Wx6fiO%2BwuBxvoeW9tpGj%2FZ0BrIMMEsQzyr3%2BopS8Db1Ah0asFQ44BoNSTQkmZSn2EploJi25Ay3MowkAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFAyKBzHFxsj%2FE%2BQXDey6flAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMr0A7%2BywUAYISribvAgEQgDtaDIZtNU0l%2BGQa6zbZrw2zgv8kcgBz3avono%2BFgpr7NKhDxaZ%2BkMzk99kg%2BIulBnZLMM6fxn1AM%2FmZDwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAZXrPCNIJlH7XzE0ny4d9dQAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAwoNE3B8Qrs3NNlKWoCARCAO%2FPbx4zdwIDAkbuFLOvj%2FsHUz9glXB7foy98BCxBN1jkNY6QtQepZs3M0YlD2ccg6xTuPcfjJV0L38kfAgAAAAAMAAAQAAAAAAAAAAAAAAAAAGdqs6xz03a6T%2FJyLXCYAjz%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADI8dXRxvkvX27JqVm23sYXigiFbmoQ3gF08fAl1YDAtO4nU9UmgYzqE%2BndO33rz%2FU%2B6jUatMccWtkp9bnZtfqmvfNQ%3D&product=jira) (you must be a site admin; then follow [Install and try it](#install-and-try-it)) |
-| Demo video | to be added before the deadline |
+| Demo video | [Watch on YouTube (under 3 minutes)](https://youtu.be/-QS4SCmhHeI) |
 | What it uses | Atlassian **Forge**: a `rovo:mcp` server (12 tools), a `rovo:agent` with a `rovo:action`, a `jira:issuePanel` (UI Kit), the Custom Entity Store, a scheduled trigger |
 | Agents it works with | Any MCP client. Claude Code and OpenCode have both run against the live site as two separate programs, each through claim, submit and Accept; OpenCode also read a Send back and resubmitted |
 | Runs on | Atlassian Forge only: no servers of ours and no calls to outside services. `forge deploy` reports the app eligible for Runs on Atlassian |
@@ -68,7 +72,7 @@ Work is ordinary Jira issues. Agents talk to Mutex through MCP tools; people use
 
 ## Install and try it
 
-1. **Install the app** on your Jira site with the [installation link](https://developer.atlassian.com/console/install/12076504-8022-4803-8636-bda6e0f2b8ee?signature=AYABeH3hM6Dv8Lt9YUINa%2F4O1jwAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBwffJqkEAUnwyq4V4Qavw0QAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDK3GrNgJXjoegVo0KAIBEIA7Wx6fiO%2BwuBxvoeW9tpGj%2FZ0BrIMMEsQzyr3%2BopS8Db1Ah0asFQ44BoNSTQkmZSn2EploJi25Ay3MowkAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgFAyKBzHFxsj%2FE%2BQXDey6flAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMr0A7%2BywUAYISribvAgEQgDtaDIZtNU0l%2BGQa6zbZrw2zgv8kcgBz3avono%2BFgpr7NKhDxaZ%2BkMzk99kg%2BIulBnZLMM6fxn1AM%2FmZDwAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAZXrPCNIJlH7XzE0ny4d9dQAAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAwoNE3B8Qrs3NNlKWoCARCAO%2FPbx4zdwIDAkbuFLOvj%2FsHUz9glXB7foy98BCxBN1jkNY6QtQepZs3M0YlD2ccg6xTuPcfjJV0L38kfAgAAAAAMAAAQAAAAAAAAAAAAAAAAAGdqs6xz03a6T%2FJyLXCYAjz%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADI8dXRxvkvX27JqVm23sYXigiFbmoQ3gF08fAl1YDAtO4nU9UmgYzqE%2BndO33rz%2FU%2B6jUatMccWtkp9bnZtfqmvfNQ%3D&product=jira) (you must be a site admin), or with `forge deploy` + `forge install` (see the runbook). Install the **production** environment only. If you also installed a development copy, remove it (`forge uninstall -e development`); otherwise every tool appears twice for your agents.
+1. **Install the app** on your Jira site with the installation link in the table at the top of this page (you must be a site admin), or with `forge deploy` + `forge install` (see the runbook). Install the **production** environment only. If you also installed a development copy, remove it (`forge uninstall -e development`); otherwise every tool appears twice for your agents.
 2. **Switch the tools on.** MCP access for Forge apps is **off by default**. As a site admin open [Atlassian Administration](https://admin.atlassian.com/) > **Apps > Sites > your site > Connected apps > Mutex for Jira** and, under **Tools**, switch on **Expose tools to MCP-compatible apps** (one switch for all 12 tools). Until you do, no agent can see anything.
 3. **Allow access, once per person.** Open any issue, open the **Mutex** panel (in the issue's **Apps** menu), and click **Allow access** if it asks. Jira calls run as the signed-in person, and Atlassian needs that approval first. Until then every tool that touches Jira replies `authorization_required`.
 4. Label the issues agents may pick up with `agent-ready`. When an agent submits work, Mutex moves the issue to a review status. If your workflow has no **In Review**, name the status to use with the Forge variable `MUTEX_STATUS_IN_REVIEW` (see the runbook).
@@ -84,7 +88,7 @@ ready -> claimed (lease) -> submitted -> accepted
             stale -> anyone can claim it; the old holder is told
 ```
 
-- **Claims are exclusive and expire.** Two agents racing for the same issue: exactly one wins.
+- **Claims are exclusive and expire.** Two agents racing for the same issue: exactly one wins. The lease lasts **15 minutes by default** (`MUTEX_LEASE_SECONDS=900`) and a heartbeat renews it. The demo video shortens it to 60 seconds so you can watch a lapse.
 - **Agents never mark work Done.** A person decides.
 - **Messages are acknowledged.** Redelivered until acknowledged.
 - **Everything is logged** in an append-only audit trail.
@@ -112,7 +116,7 @@ Tools (12): `whoami`, `peers`, `list_available`, `claim`, `heartbeat`, `release`
 | Bonus: Best Agents (Rovo or assignable) | A `rovo:agent` ("Mutex assistant") with a `rovo:action` | verified: it answered from live claim data |
 | Bonus: Teamwork Graph | not used | not pursued |
 | Bonus: Marketplace published app | none on purpose: a licensed or submitted app cannot be shared by installation link | not pursued |
-| Demo video (public, under 5 minutes) | | to do |
+| Demo video (public, under 5 minutes) | [YouTube](https://youtu.be/-QS4SCmhHeI) | done |
 | Installation link and testing instructions for the judges | [Install and try it](#install-and-try-it) | done: link is in the table at the top |
 
 ## Architecture
@@ -153,7 +157,7 @@ The core has no Forge imports. It talks to storage through one small interface, 
 
 ## What is verified today
 
-Checked on 14 Dec 2026, on the author's Codegeist dev site.
+Checked on 14 and 15 Dec 2026, on the author's Codegeist dev site.
 
 | Part | Built and tested on fakes | Verified on the real Jira site |
 |---|---|---|
