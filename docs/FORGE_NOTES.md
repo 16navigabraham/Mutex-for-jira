@@ -113,7 +113,7 @@ Read directly from `node_modules/@forge/kvs/out` on 13 Dec 2026. Stronger than t
 - VERIFIED: `entity().query().index(name, { partition: [...] }).where(WhereConditions.beginsWith(x)).limit(n).cursor(c).getMany()` returns `{ results: [{ key, value }], nextCursor }`.
 - VERIFIED: errors are `ForgeKvsAPIError` with `code` (string) and `responseDetails.status`. The code for a failed transaction condition is **not** defined anywhere in the SDK. The adapter does not depend on it.
 - VERIFIED: the SDK talks to the platform through `global.__forge_fetch__` with paths `/api/v1/entity/get|set|delete|query` and `/api/v1/transaction`. `test/support/wire-forge.js` plays the server on that hook, so tests run the real SDK.
-- PARTLY VERIFIED: on the real site every claim, heartbeat, takeover and note used the conditional writes and behaved as designed, one call at a time. STILL ASSUMED (a live race was not run): the server's behaviour (that a transaction condition really is evaluated atomically against the stored `version`, and that a condition on a missing key does not hold). The docs say transactions are atomic and conditional; that is what the design relies on.
+- PARTLY VERIFIED: on the real site every claim, heartbeat, takeover and note used the conditional writes and behaved as designed, one call at a time. STILL ASSUMED (only one pair of parallel claims was tried live, with one winner; see the runbook): the server's behaviour (that a transaction condition really is evaluated atomically against the stored `version`, and that a condition on a missing key does not hold). The docs say transactions are atomic and conditional; that is what the design relies on.
 
 ## Verified from the SDK source: panel resolver (`@forge/resolver` 2.0.2, `@forge/react` 12.6.1)
 

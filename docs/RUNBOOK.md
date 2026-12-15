@@ -144,7 +144,7 @@ Tested here (141 automated tests, `npm test`):
 
 **Still not verified:**
 
-- That the real storage server resolves two **simultaneous** writes atomically, as documented. The conditional writes worked one call at a time; a live race was not run.
+- That the real storage server resolves many **simultaneous** writes atomically, as documented. The conditional writes worked one call at a time, and one pair of parallel claims on a lapsed issue gave exactly one winner (15 Dec), but the harness cannot prove the calls overlapped on the server; a heavier race was not run.
 - The panel's Hold, Force release and allow-list controls, and a Send back that OpenCode reads in its inbox.
 - `MUTEX_LEASE_SECONDS` taking effect.
 - `forge lint` reports 1 warning that has not been reviewed.
