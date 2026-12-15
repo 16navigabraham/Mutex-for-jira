@@ -1,7 +1,8 @@
 # Runbook: deploy, install, connect agents, demo
 
-Everything below runs on **your laptop**. I could not run any of it from the build environment: it needs your Atlassian
-account and API token, which are never pasted into chats or committed. What was tested without Jira is listed at the end.
+Everything below runs on **your laptop**. The AI assistant that wrote this runbook could not run any of it from its build
+environment: it needs your Atlassian account and API token, which are never pasted into chats or committed. The author has
+since run it on a real dev site; what was and was not checked is listed at the end.
 
 Tags: **VERIFIED** = stated in Atlassian's docs or read from the SDK source (see `docs/FORGE_NOTES.md`). **ASSUMED** = my best
 knowledge, not confirmed. If an ASSUMED step fails, that is the first place to look.
@@ -31,15 +32,15 @@ npx forge deploy                # deploys to the development environment
 npx forge install               # choose Jira, then your site, e.g. yourname.atlassian.net
 ```
 
-- `forge register` on a repo that has no `app.id` yet is ASSUMED to work; if it complains, run `npx forge create` in an empty folder, copy the `app.id` line it writes into `manifest.yml`, and continue.
+- `forge register` on a repo that has no `app.id` yet worked on the author's laptop (VERIFIED live). If it complains, run `npx forge create` in an empty folder, copy the `app.id` line it writes into `manifest.yml`, and continue.
 - Do **not** commit `app.id` changes you do not want public. The app id is not a secret, but it is the MCP endpoint (step 4).
 - After any change to scopes or modules, run `npx forge deploy` again and `npx forge install --upgrade` if asked.
 
 Optional, for the live demo only: a shorter lease so expiry can be shown in a minute or two (default is 15 minutes).
 
 ```bash
-npx forge variables set MUTEX_LEASE_SECONDS 90      # accepted range 30 to 14400 seconds
-npx forge deploy                                    # ASSUMED: variables take effect after a deploy
+npx forge variables set -e production MUTEX_LEASE_SECONDS 90      # accepted range 30 to 14400 seconds
+npx forge deploy -e production                                    # VERIFIED live for another variable (MUTEX_STATUS_IN_REVIEW): variables take effect after a deploy. MUTEX_LEASE_SECONDS itself has not been tried yet
 ```
 
 ## 3. FIRST: switch the tools on (admin step)
@@ -78,7 +79,7 @@ claude mcp add --transport http mutex https://mcp.atlassian.com/forge/$APP_ID
 # In the consent screen pick your site; approve.
 ```
 
-**OpenCode** (ASSUMED: from memory of OpenCode's config format, not read in this project; check <https://opencode.ai/docs/mcp-servers/> if it differs). In `opencode.json` in your project or `~/.config/opencode/opencode.json`:
+**OpenCode** (VERIFIED on the author's machine: this `mutex` entry, added inside the existing `mcp` object of `~/.config/opencode/opencode.json`, connected and listed the tools. Put it inside `mcp`, not beside it; check <https://opencode.ai/docs/mcp-servers/> if the format changes). In `opencode.json` in your project or `~/.config/opencode/opencode.json`:
 
 ```json
 {
@@ -93,17 +94,17 @@ claude mcp add --transport http mutex https://mcp.atlassian.com/forge/$APP_ID
 }
 ```
 
-then `opencode mcp auth mutex` (ASSUMED command) to sign in.
+then sign in with `opencode mcp auth mutex` (the author ran it through a wrapper, `opencode-router mcp auth mutex`, and the tools then listed and worked).
 
 Both agents sign in **as you**. Mutex cannot tell them apart except by the name each one declares in every call. Put `docs/AGENT_PROMPT.md` in each project's `CLAUDE.md` / `AGENTS.md` with a different name per agent.
 
 If the client connects but lists no tools: re-check step 3, then check the development vs production question below.
 
-> ASSUMED: tools from a **development**-environment install are exposed the same way as production. If the client cannot see them, deploy and install to production: `npx forge deploy -e production` and `npx forge install -e production`, then redo step 3 for that installation.
+> VERIFIED live: tools from a **development**-environment install are exposed the same way as production, with a `_development` suffix. With both installed every tool appears twice for your agents, so install **production only** (`npx forge deploy -e production`, `npx forge install -e production`, redo step 3 for that installation, and remove the other with `npx forge uninstall -e development`).
 
 ## 6. Three-terminal demo (about 6 minutes, with the 90 s lease)
 
-Terminal A: Claude Code, name `claude-main`. Terminal B: OpenCode, name `opencode`. Browser: the Jira issue and Rovo chat.
+Terminal A: Claude Code, name `claude-main`. Terminal B: OpenCode, name `opencode`. Browser: the Jira issue and Rovo chat. (`SHOP` below is an example project key; the author's test site uses `TD`.)
 Start each agent with the instructions from `docs/AGENT_PROMPT.md`.
 
 | # | Where | Say / do | You should see |
@@ -139,14 +140,14 @@ Tested here (141 automated tests, `npm test`):
 - All 12 tools, the human panel actions, the resolver (real `@forge/resolver`), the sweeper, the report, on those fakes plus a strict fake Jira (workflow, ADF comments, transitions).
 - `manifest.yml` against Atlassian's own validator (`@forge/manifest`), with a negative control.
 
-**Not verified until you run it** (the fakes encode the docs, not Atlassian's servers):
+**Checked on the real site (13 to 14 Dec 2026, the author's Codegeist dev site):** deploy and install on production; the OAuth sign-in from Claude Code and OpenCode; the Connected apps switch; Allow access; all 12 tools; claims against real issues, including a refusal while another agent holds the issue; `complete` and the Jira status move; the Jira REST calls (search, comments, transitions); the panel (opens from the Apps menu, Accept and Send back); lease lapse, takeover and the old holder's `lost_claim`; the 5-minute sweeper marking a lapsed claim stale; the Rovo agent answering from live claim data; `MUTEX_STATUS_IN_REVIEW` taking effect after a deploy.
 
-- That the real storage server evaluates transaction conditions atomically, as documented. This is the property the claim race rests on.
-- Jira REST shapes: `POST /rest/api/3/search/jql`, transitions, comments (ASSUMED standard Jira Cloud).
-- Verified on a real site (13 Dec 2026): the OAuth sign-in from Claude Code, the Connected apps switch, `whoami`, `peers`, `send`, `inbox` and `ack` from two agents, and `list_available` after Allow access. Still unverified: claims against real issues, `complete` and the Jira transitions, the panel buttons, the sweeper firing, and the Rovo agent chat.
-- `src/frontend/index.jsx` (the panel) has never been rendered; `forge lint` and `forge deploy` have never been run.
-- The Rovo agent, the 5-minute trigger actually firing, `MUTEX_LEASE_SECONDS` taking effect.
-- The OpenCode configuration above.
+**Still not verified:**
+
+- That the real storage server resolves two **simultaneous** writes atomically, as documented. The conditional writes worked one call at a time; a live race was not run.
+- The panel's Hold, Force release and allow-list controls, and a Send back that OpenCode reads in its inbox.
+- `MUTEX_LEASE_SECONDS` taking effect.
+- `forge lint` reports 1 warning that has not been reviewed.
 - MCP rate limits: not documented anywhere I could read. Agents are told to call `inbox` at task boundaries, not to poll.
 
 Quick checks after install, in order: `forge logs` while an agent calls `whoami`; the panel renders; `claim` twice from two names; `forge logs` for `sweep:` lines after 5 minutes.

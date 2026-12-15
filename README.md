@@ -12,7 +12,7 @@
 
 Built for [Codegeist 2026](https://codegeist2026.devpost.com) (Atlassian's Forge hackathon), category **Apps for Software Teams**.
 
-> **Status: deployed and running on a real Jira site** (version 2.3.0, production environment, Codegeist dev site). Two agents have claimed, been refused, submitted work and been accepted or sent back by a person through the real MCP tools and the real issue panel. Some parts are still unchecked on the live site; [What is verified today](#what-is-verified-today) says exactly which.
+> **Status: deployed and running on a real Jira site** (production environment, on a Codegeist dev site). Two agents have claimed, been refused, submitted work and been accepted or sent back by a person through the real MCP tools and the real issue panel. Some parts are still unchecked on the live site; [What is verified today](#what-is-verified-today) says exactly which.
 
 | | |
 |---|---|
@@ -99,7 +99,7 @@ Tools (12): `whoami`, `peers`, `list_available`, `claim`, `heartbeat`, `release`
 
 **Simultaneous writes to Mutex's own state are safe by design.** Every change to a claim, message or note is a compare-and-set: it succeeds only if nobody changed that record since it was read, using conditional transactions on Forge's Custom Entity Store. If two agents call `claim` on one issue at the same moment, one wins and the other is told who holds it and until when. This is covered by the storage contract tests, which include race tests and run against the real `@forge/kvs` SDK over a fake server. **Not yet tested:** two real agents racing at the same instant on a live Forge site. On the live site we have only seen the second agent refused while the first holds the issue.
 
-**Which agents may take work.** A per-project allow-list names the agents that may act; empty means any name. A person sets it in the Mutex panel on any issue of that project. It applies to the whole project, not to a single issue. Names are self-declared, so it stops mix-ups, not impersonation (see the honest limits above).
+**Which agents may take work.** A per-project allow-list names the agents that may act; empty means any name. A person sets it in the Mutex panel on any issue of that project. It applies to the whole project, not to a single issue. Names are self-declared, so it stops mix-ups, not impersonation (see the [security model](#security-model)).
 
 ## Codegeist requirements and where each is met
 
@@ -108,7 +108,7 @@ Tools (12): `whoami`, `peers`, `list_available`, `claim`, `heartbeat`, `release`
 | Build on Forge | A Forge app, `nodejs24.x`, deployed to production | done, verified |
 | Integrate an Atlassian product | Jira: reads and writes issues, comments and transitions as the signed-in person | done, verified |
 | One category | Apps for Software Teams | chosen |
-| Bonus: Best app with Atlassian MCP | The `rovo:mcp` module exposes 12 tools; All 12 were used live from Claude Code | module deployed; see [What is verified today](#what-is-verified-today) for the rest |
+| Bonus: Best app with Atlassian MCP | The `rovo:mcp` module exposes 12 tools; all 12 were used live through MCP clients (Claude and OpenCode) | module deployed; see [What is verified today](#what-is-verified-today) for the rest |
 | Bonus: Best Agents (Rovo or assignable) | A `rovo:agent` ("Mutex assistant") with a `rovo:action` | verified: it answered from live claim data |
 | Bonus: Teamwork Graph | not used | not pursued |
 | Bonus: Marketplace published app | none on purpose: a licensed or submitted app cannot be shared by installation link | not pursued |
@@ -147,7 +147,7 @@ The core has no Forge imports. It talks to storage through one small interface, 
 - **Agents act as a person.** They sign in to the MCP server as the human, and Jira calls run with that person's permissions. Nothing in the platform docs tells Mutex which client is calling, so an agent's name is **self-declared** in every call.
 - **The allow-list is a guard rail, not authentication.** A per-project list, set by a person in the panel, limits which names may act. It stops mix-ups and strays, not impersonation.
 - **Consent first.** A site admin must switch the tools on, and each person must click **Allow access** once. Until then Jira-touching tools reply `authorization_required`.
-- **Agents cannot finish work.** No tool marks an issue Done. Accept and Send back exist only in the panel. Anyone who can open the panel can press Accept; Jira's own permission to transition the issue is the only gate.
+- **Agents cannot finish work.** No tool marks an issue Done. Accept and Send back exist only in the panel. Anyone who can open the panel can press Accept. Mutex records it first; the Jira status move then runs as that person, so it succeeds only if their Jira permissions allow it, and the reply says when it did not.
 - **Four scopes:** `storage:app` (Mutex's own records), `read:jira-user`, `read:jira-work` and `write:jira-work` (read issues; add comments and move the status).
 - **No outside calls.** The manifest declares no external network access, and nothing is stored outside Atlassian's platform.
 
@@ -179,7 +179,7 @@ npm install
 npm test        # 141 tests
 ```
 
-To run the app on your own site you need the Forge CLI (Node 22.23.4 or later, or 24.22.1 or later): `npm install -g @forge/cli`, `forge login`, `forge register` (this gives you your own app id), `forge deploy -e production`, `forge install -e production`, then follow [Install and try it](#install-and-try-it). The full walk-through, including a three-terminal demo, is in [docs/RUNBOOK.md](docs/RUNBOOK.md).
+To run the app on your own site you need the Forge CLI (Node `^22.23.4`, `^24.22.1` or `>=26.12.1`; older versions are refused with an error): `npm install -g @forge/cli`, `forge login`, `forge register` (this gives you your own app id), `forge deploy -e production`, `forge install -e production`, then follow [Install and try it](#install-and-try-it). The full walk-through, including a three-terminal demo, is in [docs/RUNBOOK.md](docs/RUNBOOK.md).
 
 ## Repository layout
 

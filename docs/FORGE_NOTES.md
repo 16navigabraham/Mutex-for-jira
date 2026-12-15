@@ -58,8 +58,8 @@ Sources: `/platform/forge/manifest-reference/modules/jira-issue-panel/`, `/platf
 
 - VERIFIED: manifest shape uses `resolver: { function: resolver }` and `render: native` (UI Kit). Extension context includes `issueKey`, `issueId`, `projectKey`, `projectId`, issue type fields. Read with `useProductContext`.
 - VERIFIED: `requestJira` is exported from `@forge/api` for calling Jira REST (`asUser()` / `asApp()`). The page lists it; I did **not** read its page for the exact call shape.
-- ASSUMED (standard Jira Cloud REST v3, not read here): `GET /rest/api/3/search/jql` for JQL search; `GET /rest/api/3/issue/{key}/transitions` then `POST` with `{transition:{id}}` to move an issue; transitions are looked up **by target status name**, not hard-coded ids. Scopes `read:jira-work`, `write:jira-work`. Verify with `forge deploy` + a real Jira.
-- ASSUMED: `asUser()` in an MCP handler acts as the signed-in human; `asApp()` is the fallback. Decision: use `asUser()` for transitions so the Jira audit log shows the human who authorised the agent.
+- VERIFIED live on the real site (13 to 14 Dec 2026; standard Jira Cloud REST v3, not read in the docs): `GET /rest/api/3/search/jql` for JQL search; `GET /rest/api/3/issue/{key}/transitions` then `POST` with `{transition:{id}}` to move an issue; transitions are looked up **by target status name**, not hard-coded ids. Scopes `read:jira-work`, `write:jira-work`.
+- VERIFIED live: `asUser()` in an MCP handler acts as the signed-in human (comments and status moves were made as the person), but only after that person clicks Allow access in the panel; until then it fails with `Authentication Required`. `asApp()` was not needed. Decision: use `asUser()` for transitions so the Jira audit log shows the human who authorised the agent.
 
 ## (e) Scheduled triggers
 
@@ -113,15 +113,15 @@ Read directly from `node_modules/@forge/kvs/out` on 13 Dec 2026. Stronger than t
 - VERIFIED: `entity().query().index(name, { partition: [...] }).where(WhereConditions.beginsWith(x)).limit(n).cursor(c).getMany()` returns `{ results: [{ key, value }], nextCursor }`.
 - VERIFIED: errors are `ForgeKvsAPIError` with `code` (string) and `responseDetails.status`. The code for a failed transaction condition is **not** defined anywhere in the SDK. The adapter does not depend on it.
 - VERIFIED: the SDK talks to the platform through `global.__forge_fetch__` with paths `/api/v1/entity/get|set|delete|query` and `/api/v1/transaction`. `test/support/wire-forge.js` plays the server on that hook, so tests run the real SDK.
-- STILL ASSUMED (needs a real deploy): the server's behaviour (that a transaction condition really is evaluated atomically against the stored `version`, and that a condition on a missing key does not hold). The docs say transactions are atomic and conditional; that is what the design relies on.
+- PARTLY VERIFIED: on the real site every claim, heartbeat, takeover and note used the conditional writes and behaved as designed, one call at a time. STILL ASSUMED (a live race was not run): the server's behaviour (that a transaction condition really is evaluated atomically against the stored `version`, and that a condition on a missing key does not hold). The docs say transactions are atomic and conditional; that is what the design relies on.
 
 ## Verified from the SDK source: panel resolver (`@forge/resolver` 2.0.2, `@forge/react` 12.6.1)
 
 - VERIFIED: `new Resolver().define(key, ({ payload, context }) => ...)` and `resolver.getDefinitions()` is the handler Forge calls as `(({ call: { functionKey, payload }, context }, backendRuntimePayload))`. `context.accountId` is filled from `backendRuntimePayload.principal.accountId`, i.e. the **signed-in human** viewing the panel.
 - VERIFIED: `@forge/resolver` is CommonJS; plain Node ESM sees the exports object, so `src/panel-resolver.js` accepts `ResolverModule.default ?? ResolverModule`.
 - VERIFIED: UI Kit components used exist in `@forge/react`: `Box Button Heading Inline Lozenge SectionMessage Spinner Stack Strong Text Textfield`, plus `useProductContext` and the default `ForgeReconciler`.
-- ASSUMED: `useProductContext().extension.issue.key` is the issue key (matches the documented extension context for `jira:issuePanel`); `invoke` from `@forge/bridge` reaches the resolver. `@forge/bridge` cannot even be imported outside Jira, so `src/frontend/index.jsx` is the one file never executed here.
-- ASSUMED: `GET /rest/api/3/myself` needs scope `read:jira-user` (added to the manifest).
+- VERIFIED live (the panel opens on real issues and its buttons work): `useProductContext().extension.issue.key` is the issue key (matches the documented extension context for `jira:issuePanel`); `invoke` from `@forge/bridge` reaches the resolver. `@forge/bridge` cannot be imported outside Jira, so `src/frontend/index.jsx` was never executed in the build environment; it has since been rendered in the real panel.
+- VERIFIED live: `GET /rest/api/3/myself` works with scope `read:jira-user` (the panel history shows the person's display name).
 - Anyone who can open the panel can press Accept. Jira's own permission to transition the issue (we call as the viewer) is the only gate. The panel says so; stricter control (e.g. only project admins) is not built.
 
 ## Verified: the manifest passes Atlassian's own validator (offline)
